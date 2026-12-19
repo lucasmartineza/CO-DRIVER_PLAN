@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es-AR" data-tema="noche">
+<head>
+<meta charset="utf-8">
+<title>Navegante</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Navegante">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="stylesheet" href="maplibre-gl.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-modo="enlace">
+<header id="barra">
+  <button id="bMenu" class="ic" aria-label="Abrir carrera y ajustes"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <div class="seg" role="group" aria-label="Modo"><button id="mRecce">Recce</button><button id="mEnlace">Enlace</button><button id="mCarnet">Carnet</button></div>
+  <div id="reloj" class="num">00:00:00</div>
+  <div id="gps" data-e="off"><i></i><span>Sin GPS</span></div>
+  <button id="bCalc" class="ic" aria-label="Calculadora de tiempos y alarmas"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 2M4 5.500 6.500 3.200M20 5.500l-2.500-2.300"/></svg><i id="alN" hidden></i></button>
+  <button id="bTema" class="ic" aria-label="Cambiar entre pantalla de noche y de sol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2 2M17.400 17.400l2 2M4.600 19.400l2-2M17.400 6.600l2-2"/></svg></button>
+</header>
+<div id="simbar" hidden><b>Simulación</b><button data-x="1">×1</button><button data-x="10">×10</button><button data-x="30">×30</button><button id="simFin">Salir</button></div>
+
+<main id="cuerpo">
+  <section id="pMapa">
+    <div id="mapa"></div>
+    <div id="mapBtns">
+      <button id="bCentro" aria-label="Seguir mi posición"><svg viewBox="0 0 24 24"><path d="M12 2 5 21l7-4 7 4z"/></svg></button>
+      <button id="bNorte">Norte</button>
+      <button id="bCapa">Satélite</button>
+      <button id="bTodo">Ver todo</button>
+    </div>
+    <div id="fuera" hidden></div>
+    <div id="recS"><button id="rAnt" aria-label="Sector anterior"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><b id="rNom"></b><button id="rSig" aria-label="Sector siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
+    <div id="trip">
+      <div class="dat"><span>Velocidad</span><b id="rVel" class="num">0</b></div>
+      <button class="dat" id="bTotal"><span>Total km</span><b id="rTot" class="num">0.00</b></button>
+      <button class="dat rst" id="bParcial"><span id="rPL">Parcial km</span><b id="rPar" class="num">0.00</b></button>
+    </div>
+  </section>
+  <div id="corte" role="separator" aria-label="Mover la división"><i></i></div>
+  <section id="pDer">
+    <!-- Recce: libro de ruta -->
+    <div id="vPdf">
+      <div id="pdfBar">
+        <button id="pAnt" aria-label="Página anterior"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button>
+        <button id="pNum" class="num">– / –</button>
+        <button id="pSig" aria-label="Página siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+        <span class="sep"></span>
+        <button id="pMenos" aria-label="Achicar">−</button><button id="pMas" aria-label="Agrandar">+</button>
+        <button id="pInv">Invertir</button>
+      </div>
+      <div id="pxF" hidden><b id="pxD" class="num"></b><span id="pxT" class="num"></span><button id="pSigue">Seguir</button></div>
+      <div id="pdfCaja"><canvas id="pdfC"></canvas><div id="pdfVacio"><p>Todavía no cargaste el libro de ruta.</p><label class="btn pri">Elegir el PDF<input type="file" data-carga="pdf" accept=".pdf,application/pdf"></label></div></div>
+    </div>
+    <!-- Enlace -->
+    <div id="vEnl">
+      <div id="secNav"><button id="sAnt" aria-label="Sector anterior"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><button id="sNom"><b></b><span></span></button><button id="sSig" aria-label="Sector siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
+      <div id="hero" data-e="gris">
+        <div class="hC"><div id="hTit">Sin datos</div><div id="hEta" class="num"></div></div>
+        <div id="hMid"><svg id="hIco" viewBox="0 0 60 90"></svg><div id="hNum" class="num">–</div><div id="hUni"></div></div>
+        <div id="hBar"><i id="hFill"></i><u></u><span id="hM" class="num"></span></div>
+      </div>
+      <div id="cta">
+        <button id="ctaHora"><span id="cL">Presentarse a las</span><b id="cH" class="num">--:--</b></button>
+        <div><span id="fL">Faltan</span><b id="cF" class="num">--:--</b></div>
+      </div>
+      <div id="gr">
+        <div class="dat"><span>Faltan km</span><b id="gRem" class="num">–</b></div>
+        <div class="dat"><span>Velocidad</span><b id="gVel" class="num">0</b></div>
+        <div class="dat" id="dNec"><span>Prom. necesario</span><b id="gNec" class="num">–</b></div>
+        <div class="dat"><span>Recorridos</span><b id="gRec" class="num">–</b></div>
+        <div class="dat"><span>Prom. real</span><b id="gAvg" class="num">–</b></div>
+        <div class="dat"><span>Prom. oficial</span><b id="gOfi" class="num">–</b></div>
+      </div>
+      <div id="graf"><div class="cab"><span>Tu promedio contra el ideal</span><span id="gfIdeal" class="num"></span></div><canvas id="gfC"></canvas></div>
+      <div id="fig" hidden><div class="cab"><span>Próxima figura en</span><b id="figD" class="num"></b></div><canvas id="figC"></canvas></div>
+      <div id="parc"><div class="seg" id="pModo"><button data-p="km">Por km</button><button data-p="fig">Por figura</button><button data-p="man">A mano</button></div><table><thead id="pH"></thead><tbody id="pT"></tbody></table>
+        </div>
+    </div>
+  </section>
+</main>
+<footer id="muelle">
+  <button id="bCrono" class="man"><span id="crL">Cronómetro</span><b id="crN" class="num">0:00.0</b></button>
+  <button id="bLap" class="man"><span>Parcial</span><b id="lapN" class="num">1</b></button>
+  <button id="bMarca" class="man"></button>
+  <button id="bGrab">Grabar camino</button>
+</footer>
+
+<div id="inicio" hidden>
+  <div>
+    <h1>Navegante</h1>
+    <p>Cargá el KMZ de la carrera y el libro de ruta. Quedan guardados en este dispositivo.</p>
+    <label class="btn pri">Cargar KMZ<input type="file" data-carga="kmz" accept=".kmz,.kml,application/vnd.google-earth.kmz,application/vnd.google-earth.kml+xml,application/zip,application/octet-stream"></label>
+    <button id="bEj" class="btn">Probar con un ejemplo</button>
+  </div>
+</div>
+
+<aside id="menu" hidden>
+  <div class="mCab"><h2>Carrera</h2><button id="bCerrar" class="btn">Cerrar</button></div>
+  <div class="mCuer">
+    <section><h3>Archivos</h3>
+      <div class="arch"><div><b>KMZ</b><span id="aK">Sin cargar</span></div><label class="btn">Cargar<input type="file" data-carga="kmz" accept=".kmz,.kml,application/vnd.google-earth.kmz,application/vnd.google-earth.kml+xml,application/zip,application/octet-stream"></label></div>
+      <div class="arch"><div><b>Libro de ruta</b><span id="aP">Sin cargar</span></div><label class="btn">Cargar<input type="file" data-carga="pdf" accept=".pdf,application/pdf"></label></div>
+      <div class="arch"><div><b>Caminos de los enlaces</b><span id="aR"></span></div><button id="bRut" class="btn">Buscar</button></div>
+      <div class="arch"><div><b>Mapa sin señal</b><span id="aM">Bajá los caminos alrededor del recorrido, con wifi</span></div><button id="bOff" class="btn">Bajar</button></div>
+    </section>
+    <section><h3>Itinerario</h3><p class="ay">Si el libro de ruta se puede leer, se arma solo. Poné la hora de salida en el primer sector de cada sección; el resto se calcula. Tocá un sector para corregirlo.</p><div class="aj" style="margin-bottom:10px"><label>Minutos que salís detrás del 1er auto<input id="jD" type="number" inputmode="numeric" step="1"></label></div><div id="lista"></div></section>
+    <section><h3>Reloj oficial</h3><p class="ay">Tocá el botón justo cuando el reloj de la carrera marca segundo 00.</p>
+      <div class="fila"><button id="cMen" class="btn">−1 s</button><button id="cSync" class="btn pri">Ahora son :00</button><button id="cMas" class="btn">+1 s</button><button id="cCero" class="btn">Hora del teléfono</button></div><p id="cOff" class="ay"></p></section>
+    <section><h3>Ajustes</h3>
+      <div class="aj"><label>Parciales cada (km)<input id="jP" type="number" inputmode="decimal" min="0.5" step="0.5"></label>
+      <label>Máxima en enlace (km/h)<input id="jE" type="number" inputmode="numeric"></label>
+      <label>Máxima en recce (km/h)<input id="jR" type="number" inputmode="numeric"></label>
+      <label>Minutos entre el CH y la largada del tramo<input id="jG" type="number" inputmode="numeric" min="1" step="1"></label>
+      <label>Calibración del odómetro<input id="jC" type="number" inputmode="decimal" step="0.001"></label>
+      <label class="ch"><input id="jS" type="checkbox">Avisos sonoros</label>
+      <label class="ch"><input id="jA" type="checkbox">Pasar solo al sector siguiente</label></div></section>
+    <section><h3>Probar y limpiar</h3><div class="fila"><button id="bSim" class="btn">Simular el sector actual</button><button id="bEj2" class="btn">Cargar el ejemplo</button><button id="bBT" class="btn mal">Borrar tiempos</button><button id="bBC" class="btn mal">Borrar la carrera</button></div><p class="ay" id="ver"></p></section>
+  </div>
+</aside>
+<aside id="carnet" hidden>
+  <div class="mCab"><h2>Carnet</h2><div class="fila"><button id="nComp" class="btn">Copiar</button><button id="nCerrar" class="btn">Cerrar</button></div></div>
+  <div class="mCuer"><div id="nTot"></div><div id="nLis"></div><p class="ay">Penalización según el Reglamento Deportivo del Rally Argentino 2026, art. 44.2.10: tarde, 10 segundos por minuto; antes, 1 minuto por minuto. Más de 30 minutos de atraso entre dos controles o acumulados en la sección es abandono (art. 45.1). Vale siempre lo que escribe el oficial en tu carnet.</p></div>
+</aside>
+<aside id="calc" hidden>
+  <div class="mCab"><h2>Tiempos</h2><button id="kCerrar" class="btn">Cerrar</button></div>
+  <div class="kCuer">
+    <section id="kCalc">
+      <div id="kCinta" class="num"></div>
+      <div id="kDis"><div><b id="kH" class="num">00</b><span>horas</span></div><div><b id="kM" class="num">00</b><span>min</span></div><div><b id="kS" class="num">00</b><span>seg</span></div></div>
+      <div id="kTec"><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="-" class="op" aria-label="Restar">−</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="+" class="op" aria-label="Sumar">+</button><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="=" class="op ig" aria-label="Resultado">=</button><button data-k="0">0</button><button data-k="00">00</button><button data-k="b" aria-label="Borrar un número">⌫</button><button data-k="c" class="cl">Borrar</button></div>
+      <div class="fila kF"><button id="kAhora" class="btn">Usar hora actual</button><button id="kA1" class="btn pri">Alarma a esa hora</button><button id="kA2" class="btn pri">Alarma dentro de ese tiempo</button></div>
+    </section>
+    <section><h3>Km, tiempo y promedio</h3><p class="ay">Completá dos y sale el tercero.</p><div class="tri"><label>Km<input id="tK" inputmode="decimal" placeholder="59,86"></label><label>Tiempo<input id="tT" placeholder="1:10"></label><label>Promedio km/h<input id="tV" inputmode="decimal" placeholder="51,3"></label></div><div class="fila" style="margin-top:8px"><button id="tSec" class="btn">Usar el sector actual</button><button id="tBor" class="btn">Borrar</button></div><p class="ay" style="margin-top:8px">Tiempo: 35 = minutos, 1:10 = horas y minutos, 0:35:20 con segundos.</p></section>
+    <section><h3>Alarmas</h3>
+      <div class="aj"><label>Nombre<input id="aN" maxlength="40" placeholder="Reagrupamiento"></label><label>Hora<input id="aT" type="time" step="1"></label><label>Aviso previo<select id="aV"><option value="0">Sin aviso previo</option><option value="1">1 min antes</option><option value="2">2 min antes</option><option value="5">5 min antes</option><option value="10">10 min antes</option><option value="15">15 min antes</option></select></label></div>
+      <div class="fila" style="margin-top:10px"><button id="aMas" class="btn pri">Agregar alarma</button></div>
+      <div id="aLis"></div>
+      <h3 style="margin-top:22px">Avisos automáticos</h3><p class="ay">Minutos antes de cada CH y de cada largada, separados por coma. Los últimos 5 segundos suenan siempre.</p><label><input id="jV" aria-label="Minutos de aviso antes de cada control"></label>
+      <p class="ay" style="margin-top:14px">Las alarmas suenan con la app abierta y la pantalla encendida.</p>
+    </section>
+  </div>
+</aside>
+<div id="suena" role="alertdialog" aria-labelledby="sT" hidden><div><span id="sP"></span><b id="sH" class="num"></b><strong id="sT"></strong><button id="sOk">Apagar</button><button id="sMas">Repetir en 1 minuto</button></div></div>
+<div id="aviso" role="status" hidden></div>
+<script src="maplibre-gl.js"></script>
+<script src="jszip.min.js"></script>
+<script src="pdf.min.js"></script>
+<script src="nucleo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
