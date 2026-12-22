@@ -17,7 +17,7 @@
 <body data-modo="enlace">
 <header id="barra">
   <button id="bMenu" class="ic" aria-label="Abrir carrera y ajustes"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-  <div class="seg" role="group" aria-label="Modo"><button id="mRecce">Recce</button><button id="mEnlace">Enlace</button><button id="mCarnet">Carnet</button></div>
+  <div class="seg" role="group" aria-label="Modo"><button id="mRecce">Recce</button><button id="mEnlace">Enlace</button><button id="mStage">Stage</button></div>
   <div id="reloj" class="num">00:00:00</div>
   <div id="gps" data-e="off"><i></i><span>Sin GPS</span></div>
   <button id="bCalc" class="ic" aria-label="Calculadora de tiempos y alarmas"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 2M4 5.500 6.500 3.200M20 5.500l-2.500-2.300"/></svg><i id="alN" hidden></i></button>
@@ -59,28 +59,10 @@
     </div>
     <!-- Enlace -->
     <div id="vEnl">
-      <div id="secNav"><button id="sAnt" aria-label="Sector anterior"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><button id="sNom"><b></b><span></span></button><button id="sSig" aria-label="Sector siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
-      <div id="hero" data-e="gris">
-        <div class="hC"><div id="hTit">Sin datos</div><div id="hEta" class="num"></div></div>
-        <div id="hMid"><svg id="hIco" viewBox="0 0 60 90"></svg><div id="hNum" class="num">–</div><div id="hUni"></div></div>
-        <div id="hBar"><i id="hFill"></i><u></u><span id="hM" class="num"></span></div>
-      </div>
-      <div id="cta">
-        <button id="ctaHora"><span id="cL">Presentarse a las</span><b id="cH" class="num">--:--</b></button>
-        <div><span id="fL">Faltan</span><b id="cF" class="num">--:--</b></div>
-      </div>
-      <div id="gr">
-        <div class="dat"><span>Faltan km</span><b id="gRem" class="num">–</b></div>
-        <div class="dat"><span>Velocidad</span><b id="gVel" class="num">0</b></div>
-        <div class="dat" id="dNec"><span>Prom. necesario</span><b id="gNec" class="num">–</b></div>
-        <div class="dat"><span>Recorridos</span><b id="gRec" class="num">–</b></div>
-        <div class="dat"><span>Prom. real</span><b id="gAvg" class="num">–</b></div>
-        <div class="dat"><span>Prom. oficial</span><b id="gOfi" class="num">–</b></div>
-      </div>
-      <div id="graf"><div class="cab"><span>Tu promedio contra el ideal</span><span id="gfIdeal" class="num"></span></div><canvas id="gfC"></canvas></div>
-      <div id="fig" hidden><div class="cab"><span>Próxima figura en</span><b id="figD" class="num"></b></div><canvas id="figC"></canvas></div>
-      <div id="parc"><div class="seg" id="pModo"><button data-p="km">Por km</button><button data-p="fig">Por figura</button><button data-p="man">A mano</button></div><table><thead id="pH"></thead><tbody id="pT"></tbody></table>
-        </div>
+      <div id="secNav"><button id="sAnt" aria-label="Sector anterior"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><button id="sNom"><b></b><span></span></button><button id="sSig" aria-label="Sector siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><button id="bEdit" aria-label="Personalizar esta pantalla"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg></button></div>
+      <div id="eBar" hidden><b id="eTit">Personalizar</b><button id="eRes">Restablecer</button><button id="eListo">Listo</button></div>
+      <div id="demora" hidden><span>Demora</span><button id="dMm" aria-label="Restar un minuto">−1</button><button id="dM1">+1 min</button><button id="dM5">+5 min</button></div>
+      <div id="grid"></div>
     </div>
   </section>
 </main>
@@ -89,6 +71,10 @@
   <button id="bLap" class="man"><span>Parcial</span><b id="lapN" class="num">1</b></button>
   <button id="bMarca" class="man"></button>
   <button id="bGrab">Grabar camino</button>
+  <button id="bMen" class="tb" aria-label="Restar 10 metros">−</button><button id="bMas" class="tb" aria-label="Sumar 10 metros">+</button><button id="bPau" class="tb" aria-label="Pausar los trips"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="bParc2" class="stb">Marcar parcial</button>
+  <button id="bStg" class="stb">Largué</button>
+  <button id="bPas" class="stb">Pasadas</button>
 </footer>
 
 <div id="inicio" hidden>
@@ -103,6 +89,7 @@
 <aside id="menu" hidden>
   <div class="mCab"><h2>Carrera</h2><button id="bCerrar" class="btn">Cerrar</button></div>
   <div class="mCuer">
+    <section><div class="fila"><button id="mCarnet" class="btn pri">Ver el carnet</button><button id="mPers" class="btn">Personalizar la pantalla</button></div></section>
     <section><h3>Archivos</h3>
       <div class="arch"><div><b>KMZ</b><span id="aK">Sin cargar</span></div><label class="btn">Cargar<input type="file" data-carga="kmz" accept=".kmz,.kml,application/vnd.google-earth.kmz,application/vnd.google-earth.kml+xml,application/zip,application/octet-stream"></label></div>
       <div class="arch"><div><b>Libro de ruta</b><span id="aP">Sin cargar</span></div><label class="btn">Cargar<input type="file" data-carga="pdf" accept=".pdf,application/pdf"></label></div>
@@ -123,6 +110,9 @@
     <section><h3>Probar y limpiar</h3><div class="fila"><button id="bSim" class="btn">Simular el sector actual</button><button id="bEj2" class="btn">Cargar el ejemplo</button><button id="bBT" class="btn mal">Borrar tiempos</button><button id="bBC" class="btn mal">Borrar la carrera</button></div><p class="ay" id="ver"></p></section>
   </div>
 </aside>
+<div id="wHoja" class="hoja" hidden><h3>Agregar dato</h3><div class="li" id="wLis"></div><div class="fila"><button id="wCer" class="btn">Cerrar</button></div></div>
+<div id="mHoja" class="hoja" hidden><h3 id="mTit">En este punto del tramo</h3><p id="mKm"></p><div class="li"><button data-m="ini"><b>Largada acá</b><span>Desde acá corre el reloj</span></button><button data-m="fin"><b>Llegada acá</b><span>Acá se para el reloj</span></button><button data-m="pt"><b>Parcial acá</b><span>Referencia para comparar</span></button><button data-m="no"><b>Cancelar</b><span>No marcar nada</span></button></div></div>
+<div id="pHoja" class="hoja" hidden><h3 id="pTit2">Pasadas</h3><div id="pLis"></div><p>Para marcar largada, llegada o parciales, mantené apretado el mapa sobre el tramo, o usá estos botones parado en el lugar.</p><div class="fila"><button id="pIni" class="btn">Largada donde estoy</button><button id="pFin" class="btn">Llegada donde estoy</button><button id="pBP" class="btn mal">Borrar parciales</button><button id="pBL" class="btn mal">Volver a largada y llegada del KMZ</button><button id="pCer" class="btn pri">Cerrar</button></div></div>
 <aside id="carnet" hidden>
   <div class="mCab"><h2>Carnet</h2><div class="fila"><button id="nComp" class="btn">Copiar</button><button id="nCerrar" class="btn">Cerrar</button></div></div>
   <div class="mCuer"><div id="nTot"></div><div id="nLis"></div><p class="ay">Penalización según el Reglamento Deportivo del Rally Argentino 2026, art. 44.2.10: tarde, 10 segundos por minuto; antes, 1 minuto por minuto. Más de 30 minutos de atraso entre dos controles o acumulados en la sección es abandono (art. 45.1). Vale siempre lo que escribe el oficial en tu carnet.</p></div>
