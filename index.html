@@ -35,12 +35,6 @@
       <button id="bTodo">Ver todo</button>
     </div>
     <div id="fuera" hidden></div>
-    <div id="recS"><button id="rAnt" aria-label="Sector anterior"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><b id="rNom"></b><button id="rSig" aria-label="Sector siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
-    <div id="trip">
-      <div class="dat"><span>Velocidad</span><b id="rVel" class="num">0</b></div>
-      <button class="dat" id="bTotal"><span>Total km</span><b id="rTot" class="num">0.00</b></button>
-      <button class="dat rst" id="bParcial"><span id="rPL">Parcial km</span><b id="rPar" class="num">0.00</b></button>
-    </div>
   </section>
   <div id="corte" role="separator" aria-label="Mover la división"><i></i></div>
   <section id="pDer">
@@ -60,12 +54,21 @@
     <!-- Enlace -->
     <div id="vEnl">
       <div id="secNav"><button id="sAnt" aria-label="Sector anterior"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><button id="sNom"><b></b><span></span></button><button id="sSig" aria-label="Sector siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><button id="bEdit" aria-label="Personalizar esta pantalla"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></svg></button></div>
-      <div id="eBar" hidden><b id="eTit">Personalizar</b><button id="eRes">Restablecer</button><button id="eListo">Listo</button></div>
+      <div id="eBar" hidden><b id="eTit">Personalizar</b><button id="ePMas">+ Pantalla</button><button id="ePMen">− Pantalla</button><button id="eRes">Original</button><button id="eListo">Listo</button></div>
       <div id="demora" hidden><span>Demora</span><button id="dMm" aria-label="Restar un minuto">−1</button><button id="dM1">+1 min</button><button id="dM5">+5 min</button></div>
       <div id="grid"></div>
     </div>
   </section>
 </main>
+<div id="recBand">
+    <div id="recS"><button id="rAnt" aria-label="Sector anterior"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><b id="rNom"></b><button id="rSig" aria-label="Sector siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
+    <div id="trip">
+      <div class="dat"><span>Velocidad</span><b id="rVel" class="num">0</b></div>
+      <button class="dat" id="bTotal"><span>Total km</span><b id="rTot" class="num">0.00</b></button>
+      <button class="dat rst" id="bParcial"><span id="rPL">Parcial km</span><b id="rPar" class="num">0.00</b></button>
+    </div>
+</div>
+<nav id="pTabs" aria-label="Pantallas"></nav>
 <footer id="muelle">
   <button id="bCrono" class="man"><span id="crL">Cronómetro</span><b id="crN" class="num">0:00.0</b></button>
   <button id="bLap" class="man"><span>Parcial</span><b id="lapN" class="num">1</b></button>
@@ -105,6 +108,10 @@
       <label>Máxima en recce (km/h)<input id="jR" type="number" inputmode="numeric"></label>
       <label>Minutos entre el CH y la largada del tramo<input id="jG" type="number" inputmode="numeric" min="1" step="1"></label>
       <label>Calibración del odómetro<input id="jC" type="number" inputmode="decimal" step="0.001"></label>
+      <label>Recce: cómo ver libro y mapa<select id="vR"><option value="des">Una por vez (deslizar)</option><option value="alt">Alternar solo</option><option value="div">Pantalla dividida</option></select></label>
+      <label>Enlace: pantallas<select id="vE"><option value="des">Una por vez (deslizar)</option><option value="alt">Alternar solo</option><option value="div">Todas juntas</option></select></label>
+      <label>Stage: pantallas<select id="vS"><option value="des">Una por vez (deslizar)</option><option value="alt">Alternar solo</option><option value="div">Todas juntas</option></select></label>
+      <label>Alternar cada<select id="vT"><option value="3">3 segundos</option><option value="5">5 segundos</option><option value="8">8 segundos</option><option value="12">12 segundos</option></select></label>
       <label class="ch"><input id="jS" type="checkbox">Avisos sonoros</label>
       <label class="ch"><input id="jA" type="checkbox">Pasar solo al sector siguiente</label></div></section>
     <section><h3>Probar y limpiar</h3><div class="fila"><button id="bSim" class="btn">Simular el sector actual</button><button id="bEj2" class="btn">Cargar el ejemplo</button><button id="bBT" class="btn mal">Borrar tiempos</button><button id="bBC" class="btn mal">Borrar la carrera</button></div><p class="ay" id="ver"></p></section>

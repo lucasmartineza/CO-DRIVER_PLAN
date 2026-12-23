@@ -1,7 +1,7 @@
 /* NAVEGANTE 0.1.0 — pantalla. Los cálculos están en nucleo.js */
 (() => {
 'use strict';
-const VER = '0.3.0', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VER = '0.4.0', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
 /* ---------- Guardado ---------- */
@@ -9,7 +9,7 @@ const dbP = new Promise((ok, no) => { const r = indexedDB.open('navegante', 1); 
 const kv = { get: async k => { const d = await dbP; return new Promise((ok, no) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); },
   set: async (k, v) => { const d = await dbP; return new Promise((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); },
   del: async k => { const d = await dbP; return new Promise(ok => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => ok(); }); } };
-const cfg = Object.assign({ step: 5, maxE: 110, maxR: 80, son: true, auto: true, tema: 'noche', modo: 'recce', off: 0, delay: 0, avisos: [5, 1], gap: 3, cal: 1, pm: 'km', cR: 50, cE: 15, lR: 50, lE: 50, sat: false, norte: false }, JSON.parse(localStorage.getItem('nav-cfg') || '{}'));
+const cfg = Object.assign({ step: 5, maxE: 110, maxR: 80, son: true, auto: true, tema: 'noche', modo: 'recce', off: 0, delay: 0, avisos: [5, 1], gap: 3, cal: 1, pm: 'km', vis: { recce: 'des', enlace: 'des', stage: 'des' }, alt: 5, rPag: 'libro', cR: 50, cE: 15, lR: 50, lE: 50, sat: false, norte: false }, JSON.parse(localStorage.getItem('nav-cfg') || '{}'));
 const saveCfg = () => localStorage.setItem('nav-cfg', JSON.stringify(cfg));
 let race = { sectors: [], kml: null, book: null, kmzName: '', pdfName: '', act: 0, rsec: 0, rm: 0, par: 0, parOff: false, odo: 0, cr: { on: false, t0: 0, ac: 0 }, pag: 1 };
 let tSave = 0, sim = null;
@@ -106,7 +106,7 @@ function tick() {
     if (cfg.auto && S.kind === 'enlace' && R.arr != null && nx && (S.libre ? R.ch != null || t > R.arr + 12e4 : t > Math.max(sc.due || 0, R.arr) + 6e4)) { ir(race.act + 1, true); if (nx.gap && sim) simFin(); }
     const obj = S.kind === 'tramo' ? sc.start : sc.due; if (obj != null && R.fin == null) { const r = Math.ceil((obj - t) / 1000); for (const [k, f, n] of [...cfg.avisos.map(m => [Math.round(m * 60), 750, 3]), [5, 900, 1], [4, 900, 1], [3, 900, 1], [2, 900, 1], [1, 900, 1], [0, 1500, 2]]) { const id = S.id + obj + '/' + k; if (r === k && !beeps.has(id)) { beeps.add(id); bip(f, k ? .1 : .3, n); if (k > 5) aviso((S.kind === 'tramo' ? 'Largada de ' + S.name : S.name.split('→').pop().trim()) + ' en ' + dur(k * 1000), 5000); } } }
   }
-  alarmas(); pinta();
+  alarmas(); alternar(); pinta();
 }
 
 /* ---------- Pantalla ---------- */
@@ -324,7 +324,9 @@ $('lista').addEventListener('change', e => {
   race.act = Math.max(0, itin().indexOf(keep)); save(); lista(); cambio();
 });
 function menu(v) { $('menu').hidden = !v; if (v) { archivos(); estadoR(); lista(); ajustes(); } else setTimeout(() => { map && map.resize(); }, 50); }
-function ajustes() { $('jP').value = cfg.step; $('jE').value = cfg.maxE; $('jR').value = cfg.maxR; $('jS').checked = cfg.son; $('jA').checked = cfg.auto; $('jD').value = cfg.delay; V('cOff', cfg.off ? 'Corrección: ' + (cfg.off > 0 ? '+' : '−') + (Math.abs(cfg.off) / 1000).toFixed(1) + ' s' : 'Sin corrección'); $('jG').value = cfg.gap; $('jC').value = cfg.cal.toFixed(4); V('ver', 'Navegante ' + VER); }
+function ajustes() { $('jP').value = cfg.step; $('jE').value = cfg.maxE; $('jR').value = cfg.maxR; $('jS').checked = cfg.son; $('jA').checked = cfg.auto; $('jD').value = cfg.delay; V('cOff', cfg.off ? 'Corrección: ' + (cfg.off > 0 ? '+' : '−') + (Math.abs(cfg.off) / 1000).toFixed(1) + ' s' : 'Sin corrección'); $('jG').value = cfg.gap; $('vR').value = vistaDe('recce'); $('vE').value = vistaDe('enlace'); $('vS').value = vistaDe('stage'); $('vT').value = cfg.alt; $('jC').value = cfg.cal.toFixed(4); V('ver', 'Navegante ' + VER); }
+for (const [i, m] of [['vR', 'recce'], ['vE', 'enlace'], ['vS', 'stage']]) $(i).onchange = e => { cfg.vis = Object.assign({}, cfg.vis, { [m]: e.target.value }); saveCfg(); grilla(); vista(); };
+$('vT').onchange = e => { cfg.alt = +e.target.value; saveCfg(); };
 for (const [i, k, mn] of [['jP', 'step', .5], ['jE', 'maxE', 20], ['jR', 'maxR', 20], ['jD', 'delay', -600], ['jG', 'gap', 1], ['jC', 'cal', .8]]) $(i).onchange = e => { const v = parseFloat(e.target.value); if (v >= mn) { cfg[k] = v; saveCfg(); pKey = ''; lista(); } else e.target.value = cfg[k]; };
 $('jS').onchange = e => { cfg.son = e.target.checked; saveCfg(); bip(900, .1); }; $('jA').onchange = e => { cfg.auto = e.target.checked; saveCfg(); };
 const corr = v => { cfg.off = v; saveCfg(); ajustes(); }; $('cMen').onclick = () => corr(cfg.off - 1000); $('cMas').onclick = () => corr(cfg.off + 1000); $('cCero').onclick = () => corr(0); $('cSync').onclick = () => { const t = Date.now() + cfg.off; corr(cfg.off + Math.round(t / 6e4) * 6e4 - t); };
@@ -386,7 +388,7 @@ $('gps').onclick = gps; let wl = null; const despierta = async () => { try { if 
 
 /* ---------- Botones ---------- */
 function cambio() { $('vEnl').scrollTop = 0; pKey = gKey = figKey = ''; dibuja(); sigue = true; pinta(); }
-function setModo(m) { if (rec) return aviso('Primero terminá la grabación del camino'); if (editando) editar(false); cfg.modo = m; saveCfg(); document.body.dataset.modo = m; P = null; if (m === 'stage') elegirTramo(); grilla(); vista(); cambio(); }
+function setModo(m) { pAct = 0; if (rec) return aviso('Primero terminá la grabación del camino'); if (editando) editar(false); cfg.modo = m; saveCfg(); document.body.dataset.modo = m; P = null; if (m === 'stage') elegirTramo(); grilla(); vista(); cambio(); }
 const kCorte = po => (po ? 'c' : 'l') + (recce() ? 'R' : 'E');
 function vista() { const po = innerHeight > innerWidth; $('cuerpo').style.setProperty('--a', cfg[kCorte(po)] + '%'); if (map) map.resize(); gKey = ''; if (recce() && pdf) verPag(race.pag, sigue ? curRow : null); }
 function tema() { document.documentElement.dataset.tema = cfg.tema; document.querySelector('meta[name=theme-color]').content = cfg.tema === 'sol' ? '#ffffff' : '#000000'; gKey = ''; dibuja(); }
@@ -457,32 +459,84 @@ const WD = {
   delta: { n: 'Delta', d: 'Contra la mejor pasada', m: 's', ancho: 1, h: () => '<div id="dlt" class="big" data-e="gris"><div class="dc"><b id="dTit">Stage</b><b id="dRef">vs mejor</b></div><div id="dMid"><div id="dNum" class="num">--</div></div><div id="dEst"></div><div class="d2"><div><span>Tiempo</span><b id="dT" class="num">--</b></div><div><span>Km</span><b id="dK" class="num">--</b></div></div></div>' },
   tabla: { n: 'Parciales del tramo', d: 'Diferencia en cada punto', m: 's', ancho: 1, fijo: 1, h: () => '<div id="sTab"></div><div id="sPas"></div>' }
 };
-const DEF = { enlace: [['mapa', 'S'], ['ultCH', 'S'], ['otorgado', 'S'], ['proxCH', 'S'], ['cuenta', 'L'], ['promedio', 'L'], ['trip1', 'S'], ['trip2', 'S'], ['vel', 'S'], ['parciales', 'L']], stage: [['delta', 'L'], ['tabla', 'L']] };
-let editando = false;
-const lay = () => ((cfg.lay && cfg.lay[cfg.modo]) || DEF[cfg.modo] || []).filter(w => WD[w[0]]);
-const setLay = L => { cfg.lay = cfg.lay || {}; cfg.lay[cfg.modo] = L; saveCfg(); };
+/* Cada modo tiene varias pantallas; cada pantalla es una grilla de widgets que se arma a gusto */
+const DEFP = {
+  enlace: [{ w: [['cuenta', 'L'], ['ultCH', 'S'], ['otorgado', 'S'], ['proxCH', 'S']] }, { w: [['promedio', 'L'], ['faltan', 'M'], ['vel', 'M'], ['parciales', 'L']] }, { w: [['mapa', 'L'], ['trip1', 'M'], ['trip2', 'M']] }],
+  stage: [{ w: [['delta', 'L'], ['tabla', 'L']] }, { w: [['mapa', 'L'], ['vel', 'M'], ['reloj', 'M']] }]
+};
 const vibra = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} };
+let editando = false, pAct = 0, toqueT = 0, altT = 0;
+const pags = () => { let L = cfg.lay && cfg.lay[cfg.modo]; if (L && L.length && Array.isArray(L[0])) L = [{ w: L }]; return (L && L.length ? L : DEFP[cfg.modo] || []).map(p => ({ w: (p.w || []).filter(w => WD[w[0]]) })); };
+const setPags = P => { cfg.lay = cfg.lay || {}; cfg.lay[cfg.modo] = P; saveCfg(); };
+const vistaDe = m => (cfg.vis || {})[m || cfg.modo] || 'des';
+const CORTO = { cuenta: 'Cuenta', ultCH: 'Horarios', otorgado: 'Horarios', proxCH: 'Horarios', promedio: 'Promedio', trip1: 'Trip', trip2: 'Trip', mapa: 'Mapa', delta: 'Delta', tabla: 'Parciales', parciales: 'Parciales', vel: 'Velocidad', faltan: 'Faltan', recorr: 'Km', reloj: 'Reloj' };
+const nomPag = p => p.w.length ? CORTO[p.w[0][0]] || WD[p.w[0][0]].n : 'Vacía';
 function grilla() {
   const g = $('grid'), pm = document.getElementById('pMapa'); if (pm) $('cuerpo').insertBefore(pm, $('corte'));
-  g.innerHTML = recce() ? '' : lay().map(([t, k], i) => { const w = WD[t]; return `<div class="w" data-i="${i}" data-t="${t}" data-k="${w.ancho ? 'L' : k}" data-s="${k}">${w.h()}<button class="wx wq" data-x="q" aria-label="Sacar ${w.n}">${X_}</button>${w.fijo ? '' : `<button class="wx wz" data-x="z" aria-label="Cambiar el tamaño de ${w.n}">${k}</button>`}<button class="wx wd" data-x="d" aria-label="Mover ${w.n}"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button></div>`; }).join('') + (editando ? '<button id="wMas"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg>Agregar dato</button>' : '');
-  g.classList.toggle('edit', editando); $('eBar').hidden = !editando; $('secNav').hidden = editando; V('eTit', 'Personalizar ' + (stg() ? 'Stage' : 'Enlace'));
-  const wm = document.getElementById('wMap'); if (wm) wm.appendChild($('pMapa')); else $('cuerpo').insertBefore($('pMapa'), $('corte'));
-  setTimeout(() => { if (map) map.resize(); }, 60);
-  bindW(); pKey = ''; gKey = ''; const m = document.getElementById('wMas'); if (m) m.onclick = hojaW;
-  if (typeof pinta === 'function' && race.sectors) pinta();
+  const P = recce() ? [] : pags();
+  g.innerHTML = P.map((p, pi) => `<div class="pag" data-p="${pi}">${p.w.map(([t, k], i) => { const w = WD[t]; return `<div class="w" data-p="${pi}" data-i="${i}" data-t="${t}" data-k="${w.ancho ? 'L' : k}" data-s="${k}">${w.h()}<button class="wx wq" data-x="q" aria-label="Sacar ${w.n}">${X_}</button>${w.fijo ? '' : `<button class="wx wz" data-x="z" aria-label="Cambiar el tamaño de ${w.n}">${k}</button>`}<button class="wx wd" data-x="d" aria-label="Mover ${w.n}"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button></div>`; }).join('')}${editando ? `<button class="wMas" data-p="${pi}"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg>Agregar dato</button>` : p.w.length ? '' : '<p class="pv">Pantalla vacía. Tocá el lápiz para armarla.</p>'}</div>`).join('');
+  g.classList.toggle('edit', editando); $('eBar').hidden = !editando; $('secNav').hidden = editando;
+  document.body.dataset.v = recce() ? (vistaDe() === 'div' ? 'div' : 'pag') : editando ? 'pag' : vistaDe() === 'div' ? 'div' : 'pag';
+  const wm = document.getElementById('wMap'); if (wm) wm.appendChild($('pMapa'));
+  pAct = Math.min(pAct, Math.max(0, P.length - 1)); requestAnimationFrame(() => { g.scrollLeft = pAct * g.clientWidth; });
+  tabs(); setTimeout(() => { if (map) map.resize(); }, 80); bindW(); pKey = ''; gKey = '';
+  if (race.sectors) pinta();
 }
-$('grid').addEventListener('click', e => { if (!editando) return; const x = e.target.closest('[data-x]'); if (!x || x.dataset.x === 'd') return; const i = +x.closest('.w').dataset.i, L = lay().slice(); if (x.dataset.x === 'q') L.splice(i, 1); else { const o = ['S', 'M', 'L']; L[i] = [L[i][0], o[(o.indexOf(L[i][1]) + 1) % 3]]; } setLay(L); grilla(); });
+// Pestañas de abajo: en Recce eligen Libro o Mapa; en Enlace y Stage, la pantalla
+function tabs() {
+  const T = $('pTabs'), R = recce(), P = R ? ['Libro', 'Mapa'] : pags().map(nomPag), sel = R ? (cfg.rPag === 'mapa' ? 1 : 0) : pAct;
+  T.hidden = P.length < 2 || document.body.dataset.v === 'div';
+  T.innerHTML = P.map((n, i) => `<button data-g="${i}" class="${i === sel ? 'on' : ''}"><i></i>${esc(n)}</button>`).join('') + (!R && vistaDe() === 'alt' ? '<span id="altI" aria-hidden="true"></span>' : '');
+  if (R) { document.body.dataset.rv = vistaDe('recce') === 'div' ? 'div' : cfg.rPag === 'mapa' ? 'mapa' : 'libro'; setTimeout(() => { if (map) map.resize(); if (pdf && cfg.rPag !== 'mapa') verPag(race.pag, sigue ? curRow : null); }, 60); }
+  if (editando) V('eTit', 'Pantalla ' + (pAct + 1) + ' de ' + P.length);
+}
+function irPag(i, suave) {
+  toqueT = performance.now();
+  if (recce()) { cfg.rPag = i ? 'mapa' : 'libro'; saveCfg(); tabs(); return; }
+  const P = pags(); if (!P.length) return; pAct = (i + P.length) % P.length; const g = $('grid'); g.scrollTo({ left: pAct * g.clientWidth, behavior: suave === false ? 'auto' : 'smooth' }); tabs();
+}
+$('pTabs').onclick = e => { const b = e.target.closest('[data-g]'); if (b) irPag(+b.dataset.g); };
+{ let tS = 0; $('grid').addEventListener('scroll', () => { clearTimeout(tS); tS = setTimeout(() => { const g = $('grid'), i = Math.round(g.scrollLeft / (g.clientWidth || 1)); if (document.body.dataset.v !== 'div' && i !== pAct) { pAct = i; tabs(); } }, 90); }, { passive: true }); }
+['pointerdown', 'wheel'].forEach(ev => $('cuerpo').addEventListener(ev, () => { toqueT = performance.now(); }, { passive: true }));
+// En Recce: deslizar sobre la franja de km cambia entre libro y mapa
+{ let x0 = null; const b = $('recBand'); b.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true }); b.addEventListener('touchend', e => { if (x0 == null) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 60) irPag(cfg.rPag === 'mapa' ? 0 : 1); }, { passive: true }); }
+// Alternar solo: lo urgente queda fijo y si tocaste la pantalla espera
+function pagCon(t) { return pags().findIndex(p => p.w.some(w => w[0] === t)); }
+function urgente() {
+  if (recce()) { const S = act(); if (!S || !P) return -1; const km = (S.base || 0) + P.m / 1000, r = (S.rows || []).find(q => q.km > km + .004); return r && (r.km - km) * 1000 < 150 ? 0 : -1; }
+  if (stg()) { if (ST && (ST.est === 'listo' || (ST.pin && performance.now() < ST.pin))) return pagCon('delta'); return -1; }
+  const S = act(); if (!S || S.kind !== 'enlace') return -1; const sc = sched()[race.act], tg = sc.due != null ? sc.due - now() : null;
+  return (tg != null && tg < 9e4 && S.rec.ch == null) || (S.rec.arr != null && S.rec.ch == null) ? pagCon('cuenta') : -1;
+}
+function alternar() {
+  if (editando || vistaDe() !== 'alt' || document.querySelector('.hoja:not([hidden]),#menu:not([hidden]),#calc:not([hidden]),#carnet:not([hidden])')) return;
+  const n = recce() ? 2 : pags().length; if (n < 2) return; const u = urgente(), t = performance.now(), cur = recce() ? (cfg.rPag === 'mapa' ? 1 : 0) : pAct;
+  if (u >= 0) { if (cur !== u) irPag(u); altT = t; return; }
+  if (t - toqueT < 8000) { altT = t; return; }
+  const e = document.getElementById('altI'); if (e) e.style.width = Math.min(100, (t - altT) / (cfg.alt * 10)) + '%';
+  if (t - altT >= cfg.alt * 1000) { altT = t; irPag(cur + 1); toqueT = 0; }
+}
+$('grid').addEventListener('click', e => {
+  if (!editando) { const m = e.target.closest('.wMas'); return; } const m = e.target.closest('.wMas'); if (m) return hojaW(+m.dataset.p);
+  const x = e.target.closest('[data-x]'); if (!x || x.dataset.x === 'd') return; const w = x.closest('.w'), pi = +w.dataset.p, i = +w.dataset.i, P = pags();
+  if (x.dataset.x === 'q') P[pi].w.splice(i, 1); else { const o = ['S', 'M', 'L'], it = P[pi].w[i]; P[pi].w[i] = [it[0], o[(o.indexOf(it[1]) + 1) % 3]]; }
+  setPags(P); grilla();
+});
 $('grid').addEventListener('pointerdown', e => {
-  const h = e.target.closest('.wd'); if (!editando || !h) return; e.preventDefault(); const el = h.closest('.w'), g = $('grid'); h.setPointerCapture(e.pointerId); el.classList.add('arr'); vibra();
-  const mv = ev => { const o = document.elementsFromPoint(ev.clientX, ev.clientY).find(n => n.classList && n.classList.contains('w') && n !== el); if (!o) return; const r = o.getBoundingClientRect(), antes = ev.clientY < r.top + r.height / 2 || (ev.clientY < r.bottom && ev.clientX < r.left + r.width / 2); if (antes ? o.previousElementSibling !== el : o.nextElementSibling !== el) { g.insertBefore(el, antes ? o : o.nextSibling); vibra(); } };
-  const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); const L = lay(); setLay([...g.querySelectorAll('.w')].map(n => L[+n.dataset.i])); grilla(); };
+  const h = e.target.closest('.wd'); if (!editando || !h) return; e.preventDefault(); const el = h.closest('.w'), pg = el.parentNode; h.setPointerCapture(e.pointerId); el.classList.add('arr'); vibra();
+  const mv = ev => { const o = document.elementsFromPoint(ev.clientX, ev.clientY).find(n => n.classList && n.classList.contains('w') && n !== el && n.parentNode === pg); if (!o) return; const r = o.getBoundingClientRect(), antes = ev.clientY < r.top + r.height / 2 || (ev.clientY < r.bottom && ev.clientX < r.left + r.width / 2); if (antes ? o.previousElementSibling !== el : o.nextElementSibling !== el) { pg.insertBefore(el, antes ? o : o.nextSibling); vibra(); } };
+  const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); const P = pags(), pi = +el.dataset.p, L = P[pi].w; P[pi].w = [...pg.querySelectorAll('.w')].map(n => L[+n.dataset.i]); setPags(P); grilla(); };
   h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
 });
-function hojaW() { const ya = new Set(lay().map(w => w[0])), op = Object.entries(WD).filter(([t, w]) => w.m.includes(stg() ? 's' : 'e') && !ya.has(t)); $('wLis').innerHTML = op.map(([t, w]) => `<button data-w="${t}"><b>${w.n}</b><span>${w.d}</span></button>`).join('') || '<p>Ya están todos los datos en la pantalla.</p>'; $('wHoja').hidden = false; }
-$('wLis').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; const t = b.dataset.w; setLay(lay().concat([[t, WD[t].ancho ? 'L' : 'S']])); $('wHoja').hidden = true; grilla(); const w = $('grid').querySelector('.w:last-of-type'); if (w) w.scrollIntoView({ block: 'center' }); };
+let hojaP_ = 0;
+function hojaW(pi) { hojaP_ = pi; const ya = new Set(pags().flatMap(p => p.w.map(w => w[0]))), op = Object.entries(WD).filter(([t, w]) => w.m.includes(stg() ? 's' : 'e') && !ya.has(t)); $('wLis').innerHTML = op.map(([t, w]) => `<button data-w="${t}"><b>${w.n}</b><span>${w.d}</span></button>`).join('') || '<p>Todos los datos ya están en alguna pantalla. Sacá uno de otra pantalla para traerlo acá.</p>'; $('wHoja').hidden = false; }
+$('wLis').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; const t = b.dataset.w, P = pags(); P[hojaP_].w.push([t, WD[t].ancho ? 'L' : 'S']); setPags(P); $('wHoja').hidden = true; grilla(); };
 $('wCer').onclick = () => { $('wHoja').hidden = true; };
-function editar(v) { editando = v; $('wHoja').hidden = true; grilla(); if (v) aviso('X saca · la letra cambia el tamaño · ≡ arrastra', 4500); }
-$('bEdit').onclick = () => editar(true); $('eListo').onclick = () => editar(false); $('eRes').onclick = () => { if (confirm('¿Volver esta pantalla al diseño original?')) { setLay(null); grilla(); } };
+function editar(v) { editando = v; $('wHoja').hidden = true; grilla(); if (v) aviso('X saca · la letra cambia el tamaño · ≡ arrastra · deslizá para ver las otras pantallas', 5000); }
+$('bEdit').onclick = () => editar(true); $('eListo').onclick = () => editar(false);
+$('eRes').onclick = () => { if (confirm('¿Volver las pantallas de este modo al diseño original?')) { setPags(null); pAct = 0; grilla(); } };
+$('ePMas').onclick = () => { const P = pags(); if (P.length >= 5) return aviso('Hasta 5 pantallas por modo'); P.splice(pAct + 1, 0, { w: [] }); setPags(P); pAct++; grilla(); };
+$('ePMen').onclick = () => { const P = pags(); if (P.length < 2) return aviso('Tiene que quedar al menos una pantalla'); if (P[pAct].w.length && !confirm('¿Quitar esta pantalla y sus datos?')) return; P.splice(pAct, 1); setPags(P); pAct = Math.max(0, pAct - 1); grilla(); };
 $('mPers').onclick = () => { menu(false); if (recce()) setModo('enlace'); editar(true); };
 document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) vibra(); }, true);
 
@@ -508,7 +562,7 @@ function stageFix(f, dt, v) {
     if (s != null && s > Math.max(sI, ST.sl) + 4 && v > 1.5) { const x = cruza(Math.max(sI, ST.sl) + 1); largar(S, x != null ? x : pt); } else if (s == null || Math.abs(s - sI) > 250) ST.est = 'espera';
   } else if (ST.est === 'corre' && s != null) {
     const ds = s - sI, l = ST.tr[ST.tr.length - 1]; if (ds > (l ? l[0] : -1) + 3 && ds < sF - sI) ST.tr.push([Math.round(ds), Math.round(t - ST.t0)]);
-    ST.X.pts.filter(p => p > sI && p < sF).forEach((p, i) => { const x = cruza(p); if (x != null) { const d = ST.ref ? (x - ST.t0 - refAt(ST.ref, p - sI)) / 1000 : null; bip(1200, .08, 2); aviso('P' + (i + 1) + '  ' + (d != null ? sg(d) : durT(x - ST.t0)), 4000); } });
+    ST.X.pts.filter(p => p > sI && p < sF).forEach((p, i) => { const x = cruza(p); if (x != null) { ST.pin = performance.now() + 6000; const d = ST.ref ? (x - ST.t0 - refAt(ST.ref, p - sI)) / 1000 : null; bip(1200, .08, 2); aviso('P' + (i + 1) + '  ' + (d != null ? sg(d) : durT(x - ST.t0)), 4000); } });
     const xf = cruza(sF); if (xf != null) llegar(S, xf); else if (now() - ((race.stRun && race.stRun.sv) || 0) > 4000) { race.stRun = { k: stKey(S), t0: ST.t0, tr: ST.tr, sv: now() }; save(); }
   }
 }

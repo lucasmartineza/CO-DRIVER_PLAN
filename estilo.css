@@ -210,3 +210,53 @@ input:not([type=checkbox]):not([type=file]),select{width:100%;min-height:50px;ba
 #dNum[data-n="4"]{font-size:min(40cqw,24svh)}#dNum[data-n="5"]{font-size:min(32cqw,22svh)}#dNum[data-n="6"]{font-size:min(27cqw,20svh)}#dNum[data-n="7"]{font-size:min(23cqw,18svh)}
 .w[data-s=M] #dNum{transform:none}.w[data-s=M] #dNum[data-n]{font-size:min(26cqw,15svh)}.w[data-s=S] #dNum[data-n]{font-size:min(18cqw,10svh)}
 .sp b{font-size:clamp(20px,calc(28cqw / var(--n,4)),38px)!important}
+
+/* ===== 0.4 · Ergonomía: bloques planos, sin bordes ni sombras, un dato grande por bloque ===== */
+:root{--card:#1B1B1B;--card2:#2A2A2A;--lin:#3A3A3A;--dim:#B8B8B8}
+[data-tema=sol]{--card:#EFEFEF;--card2:#DCDCDC;--lin:#BDBDBD;--dim:#3C3C3C}
+button,.wt,.big,#parc,.sp,#sPas,.dat,.seg,#sNom,input,select,.wmap,#kDis,.nt{border:0!important;box-shadow:none!important}
+button,.btn{background:var(--card2)}
+.b,#muelle button,#secNav button,#eBar button,.btn,#tLast,#tAll,#tNext,.wt.man,#demora button,#kTec button,#suena button,.hoja .li button,#pdfBar button,#mapBtns button{box-shadow:none!important;transition:transform .08s,filter .08s}
+button:active,.btn:active,.man.apr{transform:scale(.95)!important;filter:brightness(.82)}
+.seg{gap:3px;background:var(--card);padding:3px;border-radius:12px}.seg button{border-radius:9px;background:none}.seg button+button{border:0!important}
+[data-modo=recce] #mRecce,[data-modo=enlace] #mEnlace,[data-modo=stage] #mStage{background:var(--ink)!important;color:var(--bg)!important}
+.wt,.dat,#parc,#sPas{background:var(--card)}.big{background:var(--card);border-radius:16px}
+.wt{padding:6px 12px 7px}.wt span,.dat span,.p3 span,#dlt .d2 span{font-size:14px;font-weight:700;letter-spacing:.01em}
+.wt b{font-size:clamp(34px,38cqw,110px)}
+#tNext{background:var(--ink)!important;color:var(--bg)!important}#tNext span{color:var(--bg)!important;opacity:.75}
+#sNom{background:none!important;color:var(--ink)!important}#sNom b{font-size:22px}#sNom span{color:var(--dim)}
+#secNav>button:not(#sNom){background:var(--card)}
+#dlt .d2>div{background:rgba(0,0,0,.08)!important;border:0!important}#dlt[data-e=gris] .d2>div{background:var(--card2)!important}
+#dlt[data-e=ok] .d2>div,#dlt[data-e=mal] .d2>div,#dlt[data-e=av] .d2>div{background:rgba(255,255,255,.55)!important}
+.sp{background:var(--card)}.sp.fu{background:none;outline:2px dashed var(--lin);outline-offset:-2px}
+#hBar{border:0!important;background:rgba(0,0,0,.2)!important}#prom[data-e=gris] #hBar{background:var(--card2)!important}
+#mapBtns button{background:rgba(255,255,255,.92);color:#000}
+.tag{border-width:2px;box-shadow:none}
+#muelle button{background:var(--card2)}#bMarca,#bStg{background:var(--am)!important}
+#pdfBar button{background:var(--card2)}
+#aviso{border:0;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+
+/* Pantallas por modo */
+#vEnl{overflow:hidden;padding-bottom:4px}
+#grid{flex:1 1 auto!important;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;gap:0;padding:0;overscroll-behavior-x:contain}
+#grid::-webkit-scrollbar{display:none}
+.pag{flex:0 0 100%;min-width:0;scroll-snap-align:start;overflow-y:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 9px;align-content:start;padding:2px 4px 8px;scrollbar-width:none}
+[data-v=div] #grid{flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none}[data-v=div] .pag{flex:none;overflow:visible;padding-bottom:10px}
+.pv{grid-column:span 6;color:var(--dim);text-align:center;padding:40px 10px;font-size:17px}
+.wMas{grid-column:span 6;min-height:58px;background:none!important;outline:3px dashed var(--lin);outline-offset:-3px;color:var(--ink);font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;gap:8px}.wMas svg{width:20px;height:20px;stroke-width:3.4}
+.w[data-t=mapa][data-s=L] .wmap{height:max(300px,calc(100svh - 430px))}
+#eBar{flex-wrap:wrap}#eBar b{flex:1 0 100%;font-size:18px}#eBar button{flex:1;font-size:15px;padding:0 6px}
+#pTabs{display:flex;gap:6px;padding:4px 10px 0;flex:none;position:relative}
+#pTabs button{flex:1;min-height:46px;border-radius:12px;background:var(--card);color:var(--dim);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;overflow:hidden;padding:0 6px}
+#pTabs button i{width:9px;height:9px;border-radius:50%;background:var(--lin);flex:none}
+#pTabs button.on{background:var(--ink);color:var(--bg)}#pTabs button.on i{background:var(--am)}
+#altI{position:absolute;left:10px;bottom:-3px;height:3px;background:var(--am);border-radius:2px;width:0;max-width:calc(100% - 20px)}
+/* Recce: una vista por vez o dividida */
+#recBand{flex:none;display:flex;flex-direction:column}[data-modo=enlace] #recBand,[data-modo=stage] #recBand{display:none}
+#recS,#trip{order:0}
+[data-modo=recce][data-rv=libro] #pMapa,[data-modo=recce][data-rv=libro] #corte,[data-modo=recce][data-rv=mapa] #pDer,[data-modo=recce][data-rv=mapa] #corte{display:none}
+[data-modo=recce][data-rv=mapa] #pMapa{flex:1 1 auto}
+#trip .rst{background:var(--am)}
+/* Stage: el delta ocupa ~60 % y los parciales entran abajo sin cortarse */
+.pag #dlt{min-height:0;height:max(250px,calc((100svh - 330px) * .64))}.pag .w[data-s=M] #dlt{height:max(200px,calc((100svh - 330px) * .45))}.pag .w[data-s=S] #dlt{height:170px}
+[data-v=div] .pag #dlt{height:44svh}
