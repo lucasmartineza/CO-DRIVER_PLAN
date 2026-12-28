@@ -292,3 +292,4 @@ label:has(#jA),label:has(#jD),label:has(#jG),label:has(#jE),label:has(#jP){displ
 .mk b{font-size:clamp(26px,8vw,36px);font-weight:900;line-height:1}.mk small{font-size:15px;font-weight:700;opacity:.75}
 .mk.hecho{background:var(--ok)!important}.mk:disabled{background:var(--card)!important;color:var(--dim)!important}
 #pMar .ay{font-size:15px;color:var(--dim);margin:2px 2px 0}
+.tag.pre{background:var(--ok);color:#000}
