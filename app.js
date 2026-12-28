@@ -1,7 +1,7 @@
 /* NAVEGANTE 0.1.0 — pantalla. Los cálculos están en nucleo.js */
 (() => {
 'use strict';
-const VER = '0.6.1', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VER = '0.7.0', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
 /* ---------- Guardado ---------- */
@@ -9,8 +9,8 @@ const dbP = new Promise((ok, no) => { const r = indexedDB.open('navegante', 1); 
 const kv = { get: async k => { const d = await dbP; return new Promise((ok, no) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); },
   set: async (k, v) => { const d = await dbP; return new Promise((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); },
   del: async k => { const d = await dbP; return new Promise(ok => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => ok(); }); } };
-const cfg = Object.assign({ step: 5, maxE: 110, maxR: 80, son: true, auto: true, tema: 'noche', modo: 'recce', off: 0, delay: 0, avisos: [5, 1], gap: 3, cal: 1, pm: 'km', vis: { recce: 'des', enlace: 'des', stage: 'des' }, alt: 5, rPag: 'libro', sRef: 'mejor', sRec: false, cR: 50, cE: 15, lR: 50, lE: 50, sat: false, norte: false }, JSON.parse(localStorage.getItem('nav-cfg') || '{}'));
-cfg.sRec = false;
+const cfg = Object.assign({ step: 5, maxE: 110, maxR: 80, son: true, auto: true, tema: 'noche', modo: 'recce', off: 0, delay: 0, avisos: [5, 1], gap: 3, cal: 1, pm: 'km', vis: { recce: 'des', enlace: 'des', stage: 'des' }, alt: 5, rPag: 'libro', sRef: 'mejor', sRec: false, rSp: {}, cR: 50, cE: 15, lR: 50, lE: 50, sat: false, norte: false }, JSON.parse(localStorage.getItem('nav-cfg') || '{}'));
+cfg.sRec = false; cfg.rSp = cfg.rSp || {}; if (cfg.vis && cfg.vis.recce === 'div') { cfg.vis.recce = 'des'; cfg.rSp.libro = cfg.rSp.libro || 'mapa'; }
 if (cfg.layV !== 7) { cfg.lay = {}; cfg.vis = { recce: 'des', enlace: 'des', stage: 'des' }; cfg.layV = 7; }
 const saveCfg = () => localStorage.setItem('nav-cfg', JSON.stringify(cfg));
 let race = { sectors: [], kml: null, book: null, kmzName: '', pdfName: '', act: 0, rsec: 0, rm: 0, par: 0, parOff: false, odo: 0, cr: { on: false, t0: 0, ac: 0 }, pag: 1 };
@@ -409,7 +409,7 @@ let tR = 0; addEventListener('resize', () => { clearTimeout(tR); tR = setTimeout
 /* ---------- Widgets: cada pantalla es una grilla que se arma a gusto ---------- */
 const X_ = '<svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
 const WD = {
-  mapa: { n: 'Mapa', d: 'Con tu posición', m: 'es', ancho: 1, h: () => '<div class="wmap" id="wMap"></div>' },
+  mapa: { n: 'Mapa', d: 'Con tu posición', m: 'es', ancho: 1, h: () => '<div class="wmap" data-el="mapa"></div>' },
   ultCH: { n: 'Último CH', d: 'Hora del último control', m: '', h: () => '<button class="wt" id="tLast"><span id="tLl">Último CH</span><b id="tL" class="num">--:--</b></button>' },
   otorgado: { n: 'Otorgado', d: 'Tiempo para el sector', m: '', h: () => '<button class="wt" id="tAll"><span id="tAl">Otorgado</span><b id="tA" class="num">--</b></button>' },
   proxCH: { n: 'Próximo CH', d: 'Hora de presentación', m: '', h: () => '<button class="wt" id="tNext"><span id="tNl">Próximo CH</span><b id="tN" class="num">--:--</b></button>' },
@@ -417,7 +417,7 @@ const WD = {
   meta: { n: 'Entrar a las', d: 'El horario que cargaste', m: 'e', ancho: 1, h: () => '<button class="wt meta" id="wMeta"><span id="mtN">Entrar a las</span><b id="mtT" class="num">--:--</b></button>' },
   ritmo: { n: 'Promedio', d: 'Adelantado o atrasado contra el promedio', m: 'e', ancho: 1, h: () => '<div id="rit" class="big" data-e="gris"><div class="dc"><b id="rTit">Promedio</b><b id="rRef">--</b></div><div id="rMid"><div id="rNum" class="num">--</div></div><div id="rEst"></div><div class="d2"><div><span>Recorrido</span><b id="rKm" class="num">--</b></div><div><span>Necesario</span><b id="rNec" class="num">--</b></div></div></div>' },
   pie: { n: 'Pie del mapa', d: 'Hora, llegada estimada y promedio', m: 'e', ancho: 1, fijo: 1, h: () => '<div class="pie" id="pie"><div><span>Hora</span><b id="pH" class="num">--</b></div><div><span>Llegás</span><b id="pE" class="num">--</b></div><div id="pDc" data-e="gris"><span id="pDl">Promedio</span><b id="pD" class="num">--</b></div></div>' },
-  libro: { n: 'Libro de ruta', d: 'El PDF de la organización', m: 'e', ancho: 1, fijo: 1, h: () => '<div class="wlib" id="wLib"></div>' },
+  libro: { n: 'Libro de ruta', d: 'El PDF de la organización', m: 'e', ancho: 1, fijo: 1, h: () => '<div class="wlib" data-el="libro"></div>' },
   cuenta: { n: 'Cuenta regresiva', d: 'Hasta el horario cargado', m: 'e', ancho: 1, h: () => '<div id="hero" class="big" data-e="gris"><div id="hTit">Sin datos</div><div id="hMid"><div id="hNum" class="num">–</div><div id="hUni"></div></div><div id="hEta" class="num"></div></div>' },
   promedio: { n: 'Promedio', d: 'Adelanto, atraso y promedios', m: '', ancho: 1, h: () => '<div id="prom" class="big" data-e="gris"><div class="pc"><b id="pTit">Promedio</b><b id="pDt" class="num"></b></div><div id="hBar"><i id="hFill"></i><u></u><span id="hM" class="num"></span></div><div class="p3"><div><span>Ideal</span><b id="gOfi" class="num">–</b></div><div><span>Real</span><b id="gAvg" class="num">–</b></div><div id="dNec"><span>Necesario</span><b id="gNec" class="num">–</b></div></div></div>' },
   trip1: { n: 'Trip 1', d: 'Tocá = 0', m: 'e', h: () => '<button class="wt" id="bT1"><span>Trip 1 · tocá = 0</span><b id="t1" class="num">0.00</b></button>' },
@@ -437,7 +437,7 @@ const DEFP = {
 };
 const vibra = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} };
 let editando = false, pAct = 0, toqueT = 0, altT = 0;
-const pags = () => { let L = cfg.lay && cfg.lay[cfg.modo]; if (L && L.length && Array.isArray(L[0])) L = [{ w: L }]; return (L && L.length ? L : DEFP[cfg.modo] || []).map(p => ({ w: (p.w || []).filter(w => WD[w[0]]) })); };
+const pags = () => { let L = cfg.lay && cfg.lay[cfg.modo]; if (L && L.length && Array.isArray(L[0])) L = [{ w: L }]; return (L && L.length ? L : DEFP[cfg.modo] || []).map(p => ({ w: (p.w || []).filter(w => WD[w[0]]), sp: p.sp && WD[p.sp] ? p.sp : null })); };
 const setPags = P => { cfg.lay = cfg.lay || {}; cfg.lay[cfg.modo] = P; saveCfg(); };
 const vistaDe = m => (cfg.vis || {})[m || cfg.modo] || 'des';
 const CORTO = { pie: 'Mapa', ritmo: 'Promedio', libro: 'Libro', hora: 'Horario', meta: 'Horario', cuenta: 'Cuenta', ultCH: 'Horarios', otorgado: 'Horarios', proxCH: 'Horarios', promedio: 'Promedio', trip1: 'Trip', trip2: 'Trip', mapa: 'Mapa', delta: 'Delta', tabla: 'Parciales', parciales: 'Parciales', vel: 'Velocidad', faltan: 'Faltan', recorr: 'Km', reloj: 'Reloj' };
@@ -445,25 +445,42 @@ const nomPag = p => p.w.length ? CORTO[p.w[0][0]] || WD[p.w[0][0]].n : 'Vacía';
 function grilla() {
   const g = $('grid'), pm = document.getElementById('pMapa'); if (pm) $('cuerpo').insertBefore(pm, $('corte')); $('pDer').insertBefore($('vPdf'), $('vEnl'));
   const P = recce() ? [] : pags();
-  g.innerHTML = P.map((p, pi) => `<div class="pag" data-p="${pi}">${p.w.map(([t, k], i) => { const w = WD[t]; return `<div class="w" data-p="${pi}" data-i="${i}" data-t="${t}" data-k="${w.ancho ? 'L' : k}" data-s="${k}">${w.h()}<button class="wx wq" data-x="q" aria-label="Sacar ${w.n}">${X_}</button>${w.fijo ? '' : `<button class="wx wz" data-x="z" aria-label="Cambiar el tamaño de ${w.n}">${k}</button>`}<button class="wx wd" data-x="d" aria-label="Mover ${w.n}"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button></div>`; }).join('')}${editando ? `<button class="wMas" data-p="${pi}"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg>Agregar dato</button>` : p.w.length ? '' : '<p class="pv">Pantalla vacía. Tocá el lápiz para armarla.</p>'}</div>`).join('');
+  g.innerHTML = P.map((p, pi) => `<div class="pag ${p.sp ? 'split' : ''}" data-p="${pi}"><div class="pgi">${p.w.map(([t, k], i) => { const w = WD[t]; return `<div class="w" data-p="${pi}" data-i="${i}" data-t="${t}" data-k="${w.ancho ? 'L' : k}" data-s="${k}">${w.h()}<button class="wx wq" data-x="q" aria-label="Sacar ${w.n}">${X_}</button>${w.fijo ? '' : `<button class="wx wz" data-x="z" aria-label="Cambiar el tamaño de ${w.n}">${k}</button>`}<button class="wx wd" data-x="d" aria-label="Mover ${w.n}"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button></div>`; }).join('')}${editando ? `<button class="wMas" data-p="${pi}"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg>Agregar dato</button>` : p.w.length ? '' : '<p class="pv">Pantalla vacía. Tocá el lápiz para armarla.</p>'}</div>${p.sp ? `<div class="spl" data-t="${p.sp}">${WD[p.sp].h()}</div>` : ''}</div>`).join('');
   g.classList.toggle('edit', editando); $('eBar').hidden = !editando; $('secNav').hidden = editando;
   document.body.dataset.v = recce() ? (vistaDe() === 'div' ? 'div' : 'pag') : editando ? 'pag' : vistaDe() === 'div' ? 'div' : 'pag';
-  const wm = document.getElementById('wMap'); if (wm) wm.appendChild($('pMapa')); const wl = document.getElementById('wLib'); if (wl) { wl.appendChild($('vPdf')); setTimeout(() => verPag(race.pag), 120); }
+  
   pAct = Math.min(pAct, Math.max(0, P.length - 1)); requestAnimationFrame(() => { g.scrollLeft = pAct * g.clientWidth; });
   tabs(); setTimeout(() => { if (map) map.resize(); }, 80); bindW(); pKey = ''; gKey = '';
   if (race.sectors) pinta();
 }
 // Pestañas de abajo: en Recce eligen Libro o Mapa; en Enlace y Stage, la pantalla
 function tabs() {
-  const T = $('pTabs'), R = recce(), RD = R && vistaDe('recce') === 'div', P = R ? (RD ? ['Libro y mapa', 'Parciales'] : ['Libro', 'Mapa', 'Parciales']) : pags().map(nomPag), sel = R ? (RD ? (cfg.rPag === 'marcas' ? 1 : 0) : cfg.rPag === 'marcas' ? 2 : cfg.rPag === 'mapa' ? 1 : 0) : pAct;
-  T.hidden = P.length < 2 || (!R && document.body.dataset.v === 'div');
-  T.innerHTML = P.map((n, i) => `<button data-g="${i}" class="${i === sel ? 'on' : ''}"><i></i>${esc(n)}</button>`).join('') + (!R && vistaDe() === 'alt' ? '<span id="altI" aria-hidden="true"></span>' : '');
-  if (R) { document.body.dataset.rv = cfg.rPag === 'marcas' ? 'marcas' : RD ? 'div' : cfg.rPag === 'mapa' ? 'mapa' : 'libro'; pintaMarcas(); setTimeout(() => { if (map) map.resize(); if (pdf && cfg.rPag !== 'mapa') verPag(race.pag, sigue ? curRow : null); }, 60); }
+  const T = $('pTabs'), R = recce(), P = R ? ['Libro', 'Mapa', 'Parciales'] : pags().map(nomPag), sel = R ? (cfg.rPag === 'marcas' ? 2 : cfg.rPag === 'mapa' ? 1 : 0) : pAct;
+  T.hidden = editando || (!R && document.body.dataset.v === 'div');
+  T.innerHTML = (P.length > 1 ? P.map((n, i) => `<button data-g="${i}" class="${i === sel ? 'on' : ''}"><i></i>${esc(n)}</button>`).join('') : '<span class="tsp"></span>') + `<button id="bDiv" class="dv ${dividida() ? 'on' : ''}" aria-label="Dividir esta pantalla"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16"/></svg></button>` + (!R && vistaDe() === 'alt' ? '<span id="altI" aria-hidden="true"></span>' : '');
+  if (R) { const vis = { libro: 0, mapa: 0, marcas: 0 }; vis[cfg.rPag || 'libro'] = 1; const sp = cfg.rSp[cfg.rPag || 'libro']; if (sp) vis[sp] = 1; const two = (vis.libro + vis.mapa + vis.marcas) > 1;
+    document.body.dataset.rv = 'custom'; $('pMapa').style.display = vis.mapa ? '' : 'none'; $('pMapa').style.flex = vis.mapa && !two ? '1 1 auto' : ''; $('pDer').style.display = vis.libro ? '' : 'none'; $('pMar').style.display = vis.marcas ? 'flex' : 'none'; $('corte').style.display = vis.mapa && two ? '' : 'none';
+    pintaMarcas(); setTimeout(() => { if (map) map.resize(); if (pdf && vis.libro) verPag(race.pag, sigue ? curRow : null); }, 60); }
+  else colocar();
   if (editando) V('eTit', 'Pantalla ' + (pAct + 1) + ' de ' + P.length);
 }
+// El mapa y el libro son uno solo: se mudan a la pantalla que estás mirando
+function colocar() { const vis = document.querySelector(`#grid .pag[data-p="${pAct}"]`); let lib = false;
+  for (const [el, id] of [['mapa', 'pMapa'], ['libro', 'vPdf']]) { const sl = [...document.querySelectorAll(`#grid [data-el="${el}"]`)]; if (!sl.length) continue; const d = sl.find(x => vis && vis.contains(x)) || sl[0], n = $(id); if (n.parentNode !== d) { d.appendChild(n); if (el === 'libro') lib = true; } }
+  setTimeout(() => { if (map) map.resize(); if (lib || (vis && vis.querySelector('[data-el=libro] #vPdf'))) verPag(race.pag); }, 120); }
+const dividida = () => recce() ? !!cfg.rSp[cfg.rPag || 'libro'] : !!(pags()[pAct] || {}).sp;
+function hojaD() { let op;
+  if (recce()) { const cur = cfg.rPag || 'libro', nom = { libro: 'Libro de ruta', mapa: 'Mapa', marcas: 'Marcar largada, llegada y parciales' }; op = Object.keys(nom).filter(k => k !== cur).map(k => [k, nom[k]]); }
+  else { const P = pags(), ya = new Set(P.flatMap((p, i) => p.w.map(w => w[0]).concat(i !== pAct && p.sp ? [p.sp] : []))); op = Object.entries(WD).filter(([t, w]) => w.m.includes(stg() ? 's' : 'e') && (t === 'mapa' || t === 'libro' || !ya.has(t))).map(([t, w]) => [t, w.n]); }
+  $('dLis').innerHTML = op.map(([t, n]) => `<button data-d="${t}"><b>${esc(n)}</b><span>${recce() ? "Comparte la pantalla" : "Abajo, en la mitad de la pantalla"}</span></button>`).join('') + (dividida() ? '<button data-d=""><b>Sin dividir</b><span>Vuelve a ocupar toda la pantalla</span></button>' : ''); $('dHoja').hidden = false; }
+$('dLis').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const v = b.dataset.d || null; $('dHoja').hidden = true;
+  if (recce()) { cfg.rSp[cfg.rPag || 'libro'] = v; saveCfg(); tabs(); return; }
+  const P = pags(); P[pAct].sp = v; setPags(P); grilla(); };
+$('dCer').onclick = () => { $('dHoja').hidden = true; };
+$('pTabs').addEventListener('click', e => { if (e.target.closest('#bDiv')) hojaD(); });
 function irPag(i, suave) {
   toqueT = performance.now();
-  if (recce()) { const L = vistaDe('recce') === 'div' ? ['libro', 'marcas'] : ['libro', 'mapa', 'marcas']; cfg.rPag = L[(i + L.length) % L.length]; saveCfg(); tabs(); return; }
+  if (recce()) { const L = ['libro', 'mapa', 'marcas']; cfg.rPag = L[(i + L.length) % L.length]; saveCfg(); tabs(); return; }
   const P = pags(); if (!P.length) return; pAct = (i + P.length) % P.length; if (P[pAct].w.some(w => w[0] === 'libro')) setTimeout(() => verPag(race.pag), 350); const g = $('grid'); g.scrollTo({ left: pAct * g.clientWidth, behavior: suave === false ? 'auto' : 'smooth' }); tabs();
 }
 $('pTabs').onclick = e => { const b = e.target.closest('[data-g]'); if (b) irPag(+b.dataset.g); };
@@ -499,7 +516,7 @@ $('grid').addEventListener('pointerdown', e => {
   h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
 });
 let hojaP_ = 0;
-function hojaW(pi) { hojaP_ = pi; const ya = new Set(pags().flatMap(p => p.w.map(w => w[0]))), op = Object.entries(WD).filter(([t, w]) => w.m.includes(stg() ? 's' : 'e') && !ya.has(t)); $('wLis').innerHTML = op.map(([t, w]) => `<button data-w="${t}"><b>${w.n}</b><span>${w.d}</span></button>`).join('') || '<p>Todos los datos ya están en alguna pantalla. Sacá uno de otra pantalla para traerlo acá.</p>'; $('wHoja').hidden = false; }
+function hojaW(pi) { hojaP_ = pi; const ya = new Set(pags().flatMap(p => p.w.map(w => w[0]))), op = Object.entries(WD).filter(([t, w]) => w.m.includes(stg() ? 's' : 'e') && (t === 'mapa' || t === 'libro' || !ya.has(t))); $('wLis').innerHTML = op.map(([t, w]) => `<button data-w="${t}"><b>${w.n}</b><span>${w.d}</span></button>`).join('') || '<p>Todos los datos ya están en alguna pantalla. Sacá uno de otra pantalla para traerlo acá.</p>'; $('wHoja').hidden = false; }
 $('wLis').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; const t = b.dataset.w, P = pags(); P[hojaP_].w.push([t, WD[t].ancho ? 'L' : 'S']); setPags(P); $('wHoja').hidden = true; grilla(); };
 $('wCer').onclick = () => { $('wHoja').hidden = true; };
 function editar(v) { editando = v; $('wHoja').hidden = true; grilla(); if (v) aviso('X saca · la letra cambia el tamaño · ≡ arrastra · deslizá para ver las otras pantallas', 5000); }

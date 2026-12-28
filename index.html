@@ -115,7 +115,7 @@
       <label>Máxima en recce (km/h)<input id="jR" type="number" inputmode="numeric"></label>
       <label>Minutos entre el CH y la largada del tramo<input id="jG" type="number" inputmode="numeric" min="1" step="1"></label>
       <label>Calibración del odómetro<input id="jC" type="number" inputmode="decimal" step="0.001"></label>
-      <label>Recce: cómo ver libro y mapa<select id="vR"><option value="des">Una por vez (deslizar)</option><option value="alt">Alternar solo</option><option value="div">Pantalla dividida</option></select></label>
+      <label>Recce: cómo ver libro y mapa<select id="vR"><option value="des">Una por vez (deslizar)</option><option value="alt">Alternar solo</option></select></label>
       <label>Enlace: pantallas<select id="vE"><option value="des">Una por vez (deslizar)</option><option value="alt">Alternar solo</option><option value="div">Todas juntas</option></select></label>
       <label>Stage: pantallas<select id="vS"><option value="des">Una por vez (deslizar)</option><option value="alt">Alternar solo</option><option value="div">Todas juntas</option></select></label>
       <label>Stage: comparar contra<select id="jRef"><option value="mejor">La mejor pasada</option><option value="primera">La primera pasada</option></select></label>
@@ -133,6 +133,7 @@
   <div class="hf"><label>Entrar a las<input id="hT" type="time"></label></div><p id="hR" class="num"></p>
   <label class="ch"><input id="hYa" type="checkbox" checked>Mostrarlo en pantalla al cargarlo</label>
   <div class="fila"><button id="hAdd" class="btn pri">Cargar horario</button><button id="hCer" class="btn">Cerrar</button></div></div>
+<div id="dHoja" class="hoja" hidden><h3>Dividir esta pantalla con…</h3><div class="li" id="dLis"></div><div class="fila"><button id="dCer" class="btn">Cerrar</button></div></div>
 <div id="pHoja" class="hoja" hidden><h3 id="pTit2">Pasadas</h3><div id="pLis"></div><p>La largada, la llegada y los parciales se marcan en Recce, en la pantalla Parciales.</p><div class="fila"><button id="pCan" class="btn">Cancelar la pasada en curso</button><button id="pIni" class="btn">Largada donde estoy</button><button id="pFin" class="btn">Llegada donde estoy</button><button id="pBP" class="btn mal">Borrar parciales</button><button id="pBL" class="btn mal">Volver a largada y llegada del KMZ</button><button id="pCer" class="btn pri">Cerrar</button></div></div>
 <aside id="carnet" hidden>
   <div class="mCab"><h2>Carnet</h2><div class="fila"><button id="nComp" class="btn">Copiar</button><button id="nCerrar" class="btn">Cerrar</button></div></div>

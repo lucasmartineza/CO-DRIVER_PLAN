@@ -330,3 +330,21 @@ label:has(#jA),label:has(#jD),label:has(#jG),label:has(#jE),label:has(#jP){displ
 #pDc[data-e=ok]{background:var(--ok);color:#000}#pDc[data-e=av]{background:var(--am);color:#000}#pDc[data-e=mal]{background:var(--mal);color:#000}
 #pDc[data-e=ok] span,#pDc[data-e=av] span,#pDc[data-e=mal] span{color:#000;opacity:.7}
 .pag:has(.w[data-t=pie]) .w[data-t=mapa] .wmap{height:max(280px,calc(100svh - 395px))}
+/* 0.7 · Dividir pantalla */
+.pag{display:flex!important;flex-direction:column;gap:10px;padding:2px 4px 8px!important;overflow:hidden!important}
+.pgi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 9px;align-content:start;overflow-y:auto;flex:1 1 auto;min-height:0;scrollbar-width:none;padding-top:2px}
+.pag.split .pgi{flex:1 1 50%}
+.spl{flex:0 0 46%;min-height:0;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.spl>*{flex:1 1 auto;min-height:0!important;height:auto!important}
+.spl .wmap,.spl .wlib{height:100%!important}
+.spl #hero,.spl #dlt,.spl #rit{height:100%!important}
+.pag.split .pgi .wmap{height:max(180px,calc((100svh - 330px) * .5))!important}
+.pag.split .pgi .wlib{height:max(200px,calc((100svh - 330px) * .5))!important}
+.pag.split .pgi #dlt,.pag.split .pgi #rit{height:max(180px,calc((100svh - 330px) * .5))!important}
+[data-v=div] .pag{overflow:visible!important}[data-v=div] .pgi{overflow:visible}[data-v=div] .spl{flex-basis:auto;height:44svh}
+#pTabs .tsp{flex:1}
+#pTabs #bDiv{flex:0 0 52px;padding:0}#pTabs #bDiv svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4}
+#pTabs #bDiv.on{background:var(--am);color:#000}
+[data-modo=recce] #pMar{border-top:0}
+#pMar{flex-direction:column;gap:10px;padding:10px 12px;overflow-y:auto;flex:1 1 auto;min-height:0}
+#pMar .mk{min-height:64px}
