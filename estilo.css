@@ -283,3 +283,12 @@ label:has(#jA),label:has(#jD),label:has(#jG),label:has(#jE),label:has(#jP){displ
 [data-modo=stage][data-sr=car] #muelle .sr,[data-modo=stage][data-sr=rec] #muelle .sc{display:none!important}
 #bHor,#bSL,#bSF,#bSR,#bParc2{align-items:center!important;justify-content:center!important;text-align:center}
 [data-modo=stage][data-sr=car] #bSR{font-size:18px}
+/* Recce · pantalla Parciales */
+#pMar{display:none}
+[data-modo=recce][data-rv=marcas] #pMapa,[data-modo=recce][data-rv=marcas] #pDer,[data-modo=recce][data-rv=marcas] #corte{display:none!important}
+[data-modo=recce][data-rv=marcas] #pMar{display:flex;flex:1 1 auto;flex-direction:column;gap:10px;padding:10px 12px;overflow-y:auto;min-height:0}
+.qh{display:flex;flex-direction:column;gap:2px;padding:2px 2px 4px}.qh b{font-size:24px;font-weight:800}.qh span{font-size:17px;color:var(--dim);font-weight:700}
+.mk{flex:1 1 0;min-height:92px;max-height:150px;border-radius:16px;background:var(--am)!important;color:#000!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px}
+.mk b{font-size:clamp(26px,8vw,36px);font-weight:900;line-height:1}.mk small{font-size:15px;font-weight:700;opacity:.75}
+.mk.hecho{background:var(--ok)!important}.mk:disabled{background:var(--card)!important;color:var(--dim)!important}
+#pMar .ay{font-size:15px;color:var(--dim);margin:2px 2px 0}

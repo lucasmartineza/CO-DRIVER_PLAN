@@ -1,7 +1,7 @@
 /* NAVEGANTE 0.1.0 — pantalla. Los cálculos están en nucleo.js */
 (() => {
 'use strict';
-const VER = '0.5.0', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VER = '0.5.1', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
 /* ---------- Guardado ---------- */
@@ -10,6 +10,7 @@ const kv = { get: async k => { const d = await dbP; return new Promise((ok, no) 
   set: async (k, v) => { const d = await dbP; return new Promise((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); },
   del: async k => { const d = await dbP; return new Promise(ok => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => ok(); }); } };
 const cfg = Object.assign({ step: 5, maxE: 110, maxR: 80, son: true, auto: true, tema: 'noche', modo: 'recce', off: 0, delay: 0, avisos: [5, 1], gap: 3, cal: 1, pm: 'km', vis: { recce: 'des', enlace: 'des', stage: 'des' }, alt: 5, rPag: 'libro', sRef: 'mejor', sRec: false, cR: 50, cE: 15, lR: 50, lE: 50, sat: false, norte: false }, JSON.parse(localStorage.getItem('nav-cfg') || '{}'));
+cfg.sRec = false;
 if (cfg.layV !== 5) { cfg.lay = {}; cfg.vis = { recce: 'des', enlace: 'des', stage: 'des' }; cfg.layV = 5; }
 const saveCfg = () => localStorage.setItem('nav-cfg', JSON.stringify(cfg));
 let race = { sectors: [], kml: null, book: null, kmzName: '', pdfName: '', act: 0, rsec: 0, rm: 0, par: 0, parOff: false, odo: 0, cr: { on: false, t0: 0, ac: 0 }, pag: 1 };
@@ -120,7 +121,7 @@ function pinta() {
   const v = !sim && age > 6000 ? 0 : vel, fu = $('fuera'); const out = P.trk && P.seen && P.off > 100 && v > 2; fu.hidden = !out; if (out) V('fuera', 'Fuera del camino · ' + mk(Math.min(P.off, 99e3)));
   if (recce()) {
     V('rNom', S.name); V('lapN', String(((S.rr || {}).lap || []).length + 1)); V('rVel', kmh(v)); V('rTot', ((S.base || 0) + P.m / 1000).toFixed(2)); V('rPar', (race.par / 1000).toFixed(2)); V('rPL', race.parOff ? 'Parcial detenido' : 'Parcial km'); $('bParcial').classList.toggle('det', race.parOff);
-    $('rVel').parentNode.classList.toggle('pasa', v * 3.6 > cfg.maxR + 1); figura(S); return;
+    $('rVel').parentNode.classList.toggle('pasa', v * 3.6 > cfg.maxR + 1); figura(S); if (cfg.rPag === 'marcas') pintaMarcas(); return;
   }
   pintaEnlace(t, v);
 }
@@ -208,7 +209,7 @@ const setFollow = v => { follow = v; $('bCentro').classList.toggle('on', v); };
 function dibuja() {
   if (!map) return; map.setStyle(estilo()); marks.forEach(m => m.remove()); marks = []; const A = act(), put = (p, t, c) => { const d = document.createElement('div'); d.className = 'tag ' + c; d.textContent = t; marks.push(new maplibregl.Marker({ element: d, anchor: 'bottom' }).setLngLat(p).addTo(map)); };
   const seen = new Set(); itin().forEach(s => { if (s.kind === 'tramo' && s.c && s !== A) { const k = s.c[0] + ''; if (A && A.c && k === A.c[0] + '' || seen.has(k)) return; seen.add(k); const same = itin().filter(q => q.kind === 'tramo' && q.c && q.c[0] + '' === k).map(q => q.name.replace(/^PE /, '')); put(N.at(pathOf(s), pathOf(s).len / 2).pt, s.name.startsWith('PE ') ? 'PE ' + same.join('/') : s.name, 't p'); } });
-  if (A && stg()) return marcasStage(A, put);
+  if (A && (stg() || recce() && A.kind === 'tramo')) return marcasStage(A, put);
   if (A) { const e = A.c, ini = e ? e[0] : A.a, fi = e ? e[e.length - 1] : A.z, [n1, n2] = A.kind === 'tramo' ? ['Largada', 'Llegada'] : A.name.split('→').map(x => x.trim()); if (ini) put(ini, n1, A.kind === 'tramo' ? 't' : ''); if (fi) put(fi, n2 || 'Fin', A.kind === 'tramo' ? 't' : ''); }
 }
 function verTodo(s) { if (!map) return; const b = new maplibregl.LngLatBounds(); (s ? [s] : itin()).forEach(q => { (q.c || [q.a, q.z].filter(Boolean)).forEach(p => b.extend(p)); }); if (!b.isEmpty()) { setFollow(false); map.resize(); map.fitBounds(b, { padding: 46, bearing: 0, duration: 0, maxZoom: 15 }); } }
@@ -451,15 +452,15 @@ function grilla() {
 }
 // Pestañas de abajo: en Recce eligen Libro o Mapa; en Enlace y Stage, la pantalla
 function tabs() {
-  const T = $('pTabs'), R = recce(), P = R ? ['Libro', 'Mapa'] : pags().map(nomPag), sel = R ? (cfg.rPag === 'mapa' ? 1 : 0) : pAct;
-  T.hidden = P.length < 2 || document.body.dataset.v === 'div';
+  const T = $('pTabs'), R = recce(), RD = R && vistaDe('recce') === 'div', P = R ? (RD ? ['Libro y mapa', 'Parciales'] : ['Libro', 'Mapa', 'Parciales']) : pags().map(nomPag), sel = R ? (RD ? (cfg.rPag === 'marcas' ? 1 : 0) : cfg.rPag === 'marcas' ? 2 : cfg.rPag === 'mapa' ? 1 : 0) : pAct;
+  T.hidden = P.length < 2 || (!R && document.body.dataset.v === 'div');
   T.innerHTML = P.map((n, i) => `<button data-g="${i}" class="${i === sel ? 'on' : ''}"><i></i>${esc(n)}</button>`).join('') + (!R && vistaDe() === 'alt' ? '<span id="altI" aria-hidden="true"></span>' : '');
-  if (R) { document.body.dataset.rv = vistaDe('recce') === 'div' ? 'div' : cfg.rPag === 'mapa' ? 'mapa' : 'libro'; setTimeout(() => { if (map) map.resize(); if (pdf && cfg.rPag !== 'mapa') verPag(race.pag, sigue ? curRow : null); }, 60); }
+  if (R) { document.body.dataset.rv = cfg.rPag === 'marcas' ? 'marcas' : RD ? 'div' : cfg.rPag === 'mapa' ? 'mapa' : 'libro'; pintaMarcas(); setTimeout(() => { if (map) map.resize(); if (pdf && cfg.rPag !== 'mapa') verPag(race.pag, sigue ? curRow : null); }, 60); }
   if (editando) V('eTit', 'Pantalla ' + (pAct + 1) + ' de ' + P.length);
 }
 function irPag(i, suave) {
   toqueT = performance.now();
-  if (recce()) { cfg.rPag = i ? 'mapa' : 'libro'; saveCfg(); tabs(); return; }
+  if (recce()) { const L = vistaDe('recce') === 'div' ? ['libro', 'marcas'] : ['libro', 'mapa', 'marcas']; cfg.rPag = L[(i + L.length) % L.length]; saveCfg(); tabs(); return; }
   const P = pags(); if (!P.length) return; pAct = (i + P.length) % P.length; const g = $('grid'); g.scrollTo({ left: pAct * g.clientWidth, behavior: suave === false ? 'auto' : 'smooth' }); tabs();
 }
 $('pTabs').onclick = e => { const b = e.target.closest('[data-g]'); if (b) irPag(+b.dataset.g); };
@@ -476,11 +477,11 @@ function urgente() {
 }
 function alternar() {
   if (editando || vistaDe() !== 'alt' || document.querySelector('.hoja:not([hidden]),#menu:not([hidden]),#calc:not([hidden]),#carnet:not([hidden])')) return;
-  const n = recce() ? 2 : pags().length; if (n < 2) return; const u = urgente(), t = performance.now(), cur = recce() ? (cfg.rPag === 'mapa' ? 1 : 0) : pAct;
+  if (recce() && cfg.rPag === 'marcas') return; const n = recce() ? 2 : pags().length; if (n < 2) return; const u = urgente(), t = performance.now(), cur = recce() ? (cfg.rPag === 'mapa' ? 1 : 0) : pAct;
   if (u >= 0) { if (cur !== u) irPag(u); altT = t; return; }
   if (t - toqueT < 8000) { altT = t; return; }
   const e = document.getElementById('altI'); if (e) e.style.width = Math.min(100, (t - altT) / (cfg.alt * 10)) + '%';
-  if (t - altT >= cfg.alt * 1000) { altT = t; irPag(cur + 1); toqueT = 0; }
+  if (t - altT >= cfg.alt * 1000) { altT = t; irPag(recce() ? 1 - cur : cur + 1); toqueT = 0; }
 }
 $('grid').addEventListener('click', e => {
   if (!editando) { const m = e.target.closest('.wMas'); return; } const m = e.target.closest('.wMas'); if (m) return hojaW(+m.dataset.p);
@@ -528,6 +529,19 @@ $('hS').oninput = $('hO').oninput = calcH;
 $('hAdd').onclick = () => { const x = enHora($('hT').value); if (x == null) return aviso('Poné la hora, por ejemplo 11:27'); const L = hor(), h = { id: N.id(), n: $('hN').value.trim() || 'CH ' + (L.length + 1), t: x }; L.push(h); L.sort((a, b) => a.t - b.t); if (!horA() || $('hYa').checked) race.hAct = h.id; $('hT').value = ''; $('hS').value = ''; $('hO').value = ''; bip(1100, .07); save(true); hojaH(); pinta(); aviso(h.n + ' · ' + hmF(h.t)); };
 $('hLis').onclick = e => { const q = e.target.closest('[data-q]'); if (q) { if (!confirm('¿Quitar este horario?')) return; race.hor = hor().filter(h => h.id !== q.dataset.q); if (race.hAct === q.dataset.q) race.hAct = (race.hor[0] || {}).id; save(true); hojaH(); return pinta(); } const it = e.target.closest('[data-h]'); if (it) { race.hAct = it.dataset.h; save(); hojaH(); pinta(); } };
 $('hCer').onclick = () => { $('hHoja').hidden = true; }; $('bHor').onclick = hojaH;
+
+/* ---------- Recce: marcar largada, llegada y parciales de cada tramo ---------- */
+function enTramoR() { const S = act(); if (!S || S.kind !== 'tramo' || !S.c) return null; if (!last) return null; const p = pathOf(S), q = N.projectRange(p, last.p, 0, p.len); return q && q.off < 60 ? q.s : null; }
+function pintaMarcas() { const S = act(); if (!S) return; const ok = S.kind === 'tramo' && S.c; V('qNom', S.name); ['qL', 'qP', 'qF'].forEach(i => $(i).disabled = !ok);
+  if (!ok) { V('qEst', S.kind === 'tramo' ? 'Este tramo no tiene trazado en el KMZ' : 'Elegí un tramo (PE) con las flechas de arriba'); V('qLs', ''); V('qPs', ''); V('qFs', ''); return; }
+  const X = stD(S), [sI, sF] = lims(S, X), s = enTramoR(), np = X.pts.filter(p => p > sI && p < sF).length;
+  V('qEst', s == null ? 'Esperando estar sobre el tramo (GPS)' : 'km ' + ((s - sI) / 1000).toFixed(2) + ' desde la largada' + (X.ini == null ? ' del KMZ' : ''));
+  V('qLs', X.ini != null ? 'Marcada · mantené para borrar' : 'Sin marcar · se usa la del KMZ'); V('qFs', X.fin != null ? 'Marcada · mantené para borrar' : 'Sin marcar · se usa la del KMZ'); V('qPs', np ? np + (np === 1 ? ' parcial' : ' parciales') + ' · mantené para borrar el más cercano' : 'Ninguno todavía');
+  $('qL').classList.toggle('hecho', X.ini != null); $('qF').classList.toggle('hecho', X.fin != null); }
+const marcaR = k => { const s = enTramoR(); if (s == null) return aviso('Tenés que estar sobre el trazado del tramo, con GPS'); ponerMarca(k, s); vibra(); pintaMarcas(); };
+tocar($('qL'), () => marcaR('ini'), () => { const S = act(); if (!S || S.kind !== 'tramo') return; stD(S).ini = null; save(); dibuja(); pintaMarcas(); aviso('Largada borrada: vuelve a la del KMZ'); });
+tocar($('qF'), () => marcaR('fin'), () => { const S = act(); if (!S || S.kind !== 'tramo') return; stD(S).fin = null; save(); dibuja(); pintaMarcas(); aviso('Llegada borrada: vuelve a la del KMZ'); });
+tocar($('qP'), () => marcaR('pt'), () => { const S = act(); if (!S || S.kind !== 'tramo') return; const X = stD(S); if (!X.pts.length) return; const s = enTramoR(), i = s == null ? X.pts.length - 1 : X.pts.reduce((b, p, j) => Math.abs(p - s) < Math.abs(X.pts[b] - s) ? j : b, 0); X.pts.splice(i, 1); save(); dibuja(); pintaMarcas(); aviso('Parcial borrado'); });
 
 /* ---------- Modo Stage: tiempos del tramo contra la mejor pasada ---------- */
 let ST = null;
@@ -587,7 +601,7 @@ function tablaS(S, X, sI, sF, ds, ref, _, n) {
 }
 function marcasStage(S, put) { if (!S.c || S.kind !== 'tramo') return; const X = stD(S), p = pathOf(S), [sI, sF] = lims(S, X); put(N.at(p, sI).pt, 'Largada', 'lg'); put(N.at(p, sF).pt, 'Llegada', 'lg'); X.pts.filter(q => q > sI && q < sF).forEach((q, i) => put(N.at(p, q).pt, 'P' + (i + 1), 't')); }
 function ponerMarca(k, s) {
-  const S = act(), X = stD(S), [sI, sF] = lims(S, X);
+  const S = act(); if (!S || S.kind !== 'tramo') return aviso('Elegí un tramo'); const X = stD(S), [sI, sF] = lims(S, X);
   if (k === 'ini') { if (s >= sF - 300) return aviso('La largada tiene que estar antes de la llegada'); X.ini = s; }
   else if (k === 'fin') { if (s <= sI + 300) return aviso('La llegada tiene que estar después de la largada'); X.fin = s; }
   else { if (s < sI + 50 || s > sF - 50) return aviso('El parcial tiene que estar entre la largada y la llegada'); if (X.pts.length >= 8) return aviso('Hasta 8 parciales por tramo'); X.pts.push(s); X.pts.sort((a, b) => a - b); }
@@ -608,9 +622,9 @@ $('pBP').onclick = () => { if (ST && confirm('¿Borrar los parciales de este tra
 $('pCan').onclick = () => { if (ST && ST.est === 'corre') { ST.est = 'espera'; race.stRun = null; save(); aviso('Pasada cancelada'); } $('pHoja').hidden = true; pinta(); };
 $('pBL').onclick = () => { if (!ST) return; ST.X.ini = ST.X.fin = null; save(); dibuja(); pinta(); aviso('Largada y llegada vuelven a las del KMZ'); };
 let lpT = 0, lpS = null, lpP = null;
-function menuMapa(ll) { const S = act(); if (!stg() || !S || S.kind !== 'tramo' || !S.c) return; const p = pathOf(S), r = N.projectRange(p, [ll.lng, ll.lat], 0, p.len); if (r.off > 80) return aviso('Mantené apretado sobre la línea del tramo'); lpS = r.s; const [sI] = lims(S, stD(S)); V('mTit', S.name + ' · en este punto'); V('mKm', 'km ' + ((r.s - sI) / 1000).toFixed(2) + ' desde la largada actual'); vibra(); $('mHoja').hidden = false; }
+function menuMapa(ll) { const S = act(); if (!(stg() || recce()) || !S || S.kind !== 'tramo' || !S.c) return; const p = pathOf(S), r = N.projectRange(p, [ll.lng, ll.lat], 0, p.len); if (r.off > 80) return aviso('Mantené apretado sobre la línea del tramo'); lpS = r.s; const [sI] = lims(S, stD(S)); V('mTit', S.name + ' · en este punto'); V('mKm', 'km ' + ((r.s - sI) / 1000).toFixed(2) + ' desde la largada actual'); vibra(); $('mHoja').hidden = false; }
 $('mHoja').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; $('mHoja').hidden = true; if (b.dataset.m !== 'no') ponerMarca(b.dataset.m, lpS); };
-if (map) { map.on('touchstart', e => { clearTimeout(lpT); if (!stg() || e.originalEvent.touches.length !== 1) return; lpP = e.point; const ll = e.lngLat; lpT = setTimeout(() => menuMapa(ll), 650); }); map.on('touchmove', e => { if (lpP && Math.hypot(e.point.x - lpP.x, e.point.y - lpP.y) > 10) clearTimeout(lpT); }); ['touchend', 'touchcancel', 'zoomstart'].forEach(ev => map.on(ev, () => clearTimeout(lpT))); map.on('contextmenu', e => menuMapa(e.lngLat)); }
+if (map) { map.on('touchstart', e => { clearTimeout(lpT); if (!(stg() || recce()) || e.originalEvent.touches.length !== 1) return; lpP = e.point; const ll = e.lngLat; lpT = setTimeout(() => menuMapa(ll), 650); }); map.on('touchmove', e => { if (lpP && Math.hypot(e.point.x - lpP.x, e.point.y - lpP.y) > 10) clearTimeout(lpT); }); ['touchend', 'touchcancel', 'zoomstart'].forEach(ev => map.on(ev, () => clearTimeout(lpT))); map.on('contextmenu', e => menuMapa(e.lngLat)); }
 function simStage() { const S = act(); if (!S || S.kind !== 'tramo' || !S.c) return aviso('Elegí un tramo con trazado'); if (sim) simFin(); nuevoST(S); const [sI, sF] = lims(S, ST.X); sim = { stage: 1, t0: now(), p0: performance.now(), k: 1, m: Math.max(0, sI - 40), sI, sF, f: .93 + Math.random() * .14, tl: null, qt: 0 }; last = null; setFollow(true); zSet = false; $('simbar').hidden = false; simK(1); menu(false); cambio(); }
 function simStageStep(t) { const S = act(), p = pathOf(S); if (!p) return; const dt = sim.tl ? Math.min(5, (t - sim.tl) / 1000) : 0; sim.tl = t; let v = 0; if (sim.m < sim.sI - 3 && !sim.qt) v = 8; else if (!sim.qt) sim.qt = t; else if (t - sim.qt > 4000 && sim.m < sim.sF + 40) v = Math.min(8 + (t - sim.qt - 4000) / 300, (24 + 7 * Math.sin(sim.m / 260)) * sim.f); sim.m = Math.min(p.len, sim.m + v * dt); const q = N.at(p, sim.m); onFix({ p: q.pt, t, v, acc: 5, h: q.brg, dm: v * dt }); }
 

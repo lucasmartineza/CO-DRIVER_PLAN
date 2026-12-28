@@ -59,6 +59,13 @@
       <div id="grid"></div>
     </div>
   </section>
+  <section id="pMar">
+    <div class="qh"><b id="qNom">Tramo</b><span id="qEst"></span></div>
+    <button id="qL" class="mk"><b>Marcar largada</b><small id="qLs"></small></button>
+    <button id="qP" class="mk"><b>Marcar parcial</b><small id="qPs"></small></button>
+    <button id="qF" class="mk"><b>Marcar llegada</b><small id="qFs"></small></button>
+    <p class="ay">La largada, unos metros después del cartel. La llegada, unos metros antes. También podés mantener apretado el mapa sobre el tramo.</p>
+  </section>
 </main>
 <div id="recBand">
     <div id="recS"><button id="rAnt" aria-label="Sector anterior"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><b id="rNom"></b><button id="rSig" aria-label="Sector siguiente"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
@@ -76,10 +83,7 @@
   <button id="bGrab">Grabar camino</button>
   <button id="bMen" class="tb" aria-label="Restar 10 metros">−</button><button id="bMas" class="tb" aria-label="Sumar 10 metros">+</button><button id="bPau" class="tb" aria-label="Pausar los trips"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   <button id="bHor" class="eb">Horarios</button>
-  <button id="bSL" class="stb sr">Largada aquí</button>
-  <button id="bParc2" class="stb sr">Parcial aquí</button>
-  <button id="bSF" class="stb sr">Llegada aquí</button>
-  <button id="bSR" class="stb">Reconocimiento</button>
+  <button id="bSL" hidden></button><button id="bParc2" hidden></button><button id="bSF" hidden></button><button id="bSR" hidden></button>
   <button id="bPas" class="stb sc">Pasadas</button>
 </footer>
 
@@ -128,7 +132,7 @@
   <details id="hCal"><summary>Calcular con salida + otorgado</summary><div class="hf"><label>Salida<input id="hS" type="time"></label><label>Otorgado<input id="hO" inputmode="numeric" placeholder="25 o 1:10" autocomplete="off"></label></div><p id="hR" class="num"></p></details>
   <label class="ch"><input id="hYa" type="checkbox" checked>Mostrarlo en pantalla al cargarlo</label>
   <div class="fila"><button id="hAdd" class="btn pri">Cargar horario</button><button id="hCer" class="btn">Cerrar</button></div></div>
-<div id="pHoja" class="hoja" hidden><h3 id="pTit2">Pasadas</h3><div id="pLis"></div><p>Los puntos se marcan con el botón Reconocimiento, o manteniendo apretado el mapa sobre el tramo.</p><div class="fila"><button id="pCan" class="btn">Cancelar la pasada en curso</button><button id="pIni" class="btn">Largada donde estoy</button><button id="pFin" class="btn">Llegada donde estoy</button><button id="pBP" class="btn mal">Borrar parciales</button><button id="pBL" class="btn mal">Volver a largada y llegada del KMZ</button><button id="pCer" class="btn pri">Cerrar</button></div></div>
+<div id="pHoja" class="hoja" hidden><h3 id="pTit2">Pasadas</h3><div id="pLis"></div><p>La largada, la llegada y los parciales se marcan en Recce, en la pantalla Parciales.</p><div class="fila"><button id="pCan" class="btn">Cancelar la pasada en curso</button><button id="pIni" class="btn">Largada donde estoy</button><button id="pFin" class="btn">Llegada donde estoy</button><button id="pBP" class="btn mal">Borrar parciales</button><button id="pBL" class="btn mal">Volver a largada y llegada del KMZ</button><button id="pCer" class="btn pri">Cerrar</button></div></div>
 <aside id="carnet" hidden>
   <div class="mCab"><h2>Carnet</h2><div class="fila"><button id="nComp" class="btn">Copiar</button><button id="nCerrar" class="btn">Cerrar</button></div></div>
   <div class="mCuer"><div id="nTot"></div><div id="nLis"></div><p class="ay">Penalización según el Reglamento Deportivo del Rally Argentino 2026, art. 44.2.10: tarde, 10 segundos por minuto; antes, 1 minuto por minuto. Más de 30 minutos de atraso entre dos controles o acumulados en la sección es abandono (art. 45.1). Vale siempre lo que escribe el oficial en tu carnet.</p></div>
