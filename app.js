@@ -1,7 +1,7 @@
 /* NAVEGANTE 0.1.0 — pantalla. Los cálculos están en nucleo.js */
 (() => {
 'use strict';
-const VER = '0.8.0', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VER = '0.8.1', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
 /* ---------- Guardado ---------- */
@@ -40,12 +40,12 @@ const splitsOf = s => { const d = D(s), o = [], st = cfg.step * 1000; for (let x
 /* ---------- Posición dentro del sector ---------- */
 let P = null; // {sid, m, trk, off}
 function setPos(s, m) { const pt = s && trackable(s); P = { sid: s && s.id, m: m || 0, off: 0, trk: pt ? new N.Tracker(pt, m ? m / D(s) * pt.len : null) : null, seen: !!m, hist: s && !recce() ? (s.rec.h = s.rec.h || []) : [], hm: -1e9 }; if (P.hist.length) P.hm = P.hist[P.hist.length - 1][0]; figKey = ''; }
-let last = null, vel = 0, gpsT = 0, gpsAcc = 999, farN = 0, rec = null;
+let movT = 0, last = null, vel = 0, gpsT = 0, gpsAcc = 999, farN = 0, rec = null;
 function onFix(f) { // {p:[lng,lat], t, v(m/s)|null, acc, h, dm}
   gpsT = performance.now(); gpsAcc = f.acc; if (f.acc > 60) return pinta();
   let d = 0, dt = 0;
   if (last) { dt = (f.t - last.t) / 1000; if (dt <= 0) return; d = f.dm != null ? f.dm : N.hav(last.p, f.p); if (d / dt > 85) { last = f; return; } }
-  const v = f.v != null && f.v >= 0 ? f.v : dt ? d / dt : 0; vel = v;
+  const v = f.v != null && f.v >= 0 ? f.v : dt ? d / dt : 0; vel = v; if (v > 2) movT = now();
   const mov = v > 1.2 || d > 25; if (!mov && last && d < 25) { d = 0; f = Object.assign({}, f, { p: last.p }); }
   race.odo += d; if (!race.parOff) { const dc = d * (f.dm != null ? 1 : cfg.cal); race.par += dc; race.t2 = (race.t2 || 0) + dc; }
   if (rec && d && N.hav(rec.c[rec.c.length - 1] || [0, 0], f.p) > 8) rec.c.push(f.p);
@@ -103,6 +103,7 @@ function marcar() { if ($('bMarca').classList.contains('hecho')) return aviso('Y
 const beeps = new Set();
 function tick() {
   const t = now(); if (sim) simStep(t);
+  for (const h of race.hor || []) if (h.s != null && h.o0 == null && t >= h.s && t - h.s < 6e5) { h.o0 = race.odo; save(); }
   if (cfg.modo === 'enlace') { const h = horA(); if (h) { const rr = Math.ceil((h.t - t) / 1000); for (const [k, f, n] of [...cfg.avisos.map(m => [Math.round(m * 60), 750, 3]), [5, 900, 1], [4, 900, 1], [3, 900, 1], [2, 900, 1], [1, 900, 1], [0, 1500, 2]]) { const id = h.id + h.t + '/' + k; if (rr === k && !beeps.has(id)) { beeps.add(id); bip(f, k ? .1 : .3, n); if (k > 5) aviso(h.n + ' en ' + dur(k * 1000), 5000); } } } }
   alarmas(); alternar(); pinta();
 }
@@ -355,7 +356,7 @@ $('gps').onclick = gps; let wl = null; const despierta = async () => { try { if 
 
 /* ---------- Botones ---------- */
 function cambio() { $('vEnl').scrollTop = 0; pKey = gKey = figKey = ''; dibuja(); sigue = true; pinta(); }
-function setModo(m) { pAct = 0; if (rec) return aviso('Primero terminá la grabación del camino'); if (editando) editar(false); cfg.modo = m; saveCfg(); document.body.dataset.modo = m; P = null; if (m === 'stage') elegirTramo(); grilla(); vista(); cambio(); }
+function setModo(m) { pAct = 0; if (rec) return aviso('Primero terminá la grabación del camino'); if (editando) editar(false); cfg.modo = m; saveCfg(); document.body.dataset.modo = m; setFollow(true); zSet = false; P = null; if (m === 'stage') elegirTramo(); grilla(); vista(); cambio(); }
 const kCorte = po => (po ? 'c' : 'l') + (recce() ? 'R' : 'E');
 function vista() { const po = innerHeight > innerWidth; $('cuerpo').style.setProperty('--a', cfg[kCorte(po)] + '%'); if (map) map.resize(); gKey = ''; if (recce() && pdf) verPag(race.pag, sigue ? curRow : null); }
 function tema() { document.documentElement.dataset.tema = cfg.tema; document.querySelector('meta[name=theme-color]').content = cfg.tema === 'sol' ? '#ffffff' : '#000000'; gKey = ''; dibuja(); }
@@ -548,10 +549,11 @@ function rit(e, tit, num, est, km, nec, ref, eta) { const pc = $('pDc'); if (pc.
 function ritmo(h, t) { // dónde deberías estar si fueras justo al promedio de la organización
   if (!h || !h.p || h.s == null) return rit('gris', 'Promedio', '--', h ? 'Cargá la salida y el promedio en este horario (Horarios → Editar)' : 'Cargá un horario con salida y promedio');
   const v = h.p / 3.6, D = h.o ? v * h.o / 1000 : null, e = t - h.s, ref = h.p.toFixed(2).replace(/\.?0+$/, '') + ' km/h';
-  if (e < 0) return rit('gris', h.n + ' · salís en', dur(-e + 999), 'El promedio arranca a la hora de salida', '0.00', D ? (D / 1000).toFixed(2) + ' km' : '--', ref);
-  if (h.o0 == null) { h.o0 = race.odo - (e > 5000 ? 0 : 0); save(); }
+  if (e < 0) { rit('gris', h.n + ' · salís en', dur(-e + 999), 'El promedio arranca a la hora de salida', '0.00', D ? (D / 1000).toFixed(2) + ' km' : '--', ref); return V('pDl', 'Salís en'); }
+  if (h.o0 == null) { h.o0 = race.odo; save(); }
   const d = Math.max(0, (race.odo - h.o0) * cfg.cal), ds = (d - v * e / 1000) / v, a = Math.abs(ds), n = (ds < 0 ? '−' : '+') + (a < 59.5 ? Math.round(a) + ' s' : dur(Math.round(a) * 1000)), km = (d / 1000).toFixed(2) + (D ? ' / ' + (D / 1000).toFixed(1) : ''), tl = h.t - t, rem = D ? D - d : null, nec = rem != null && tl > 0 ? (rem <= 0 ? 'llegaste' : kmh(rem / (tl / 1000))) : '--';
-  if (D && d >= D - 30) return rit('gris', h.n, 'Llegaste', 'Esperá tu minuto en el horario', km, '--', ref, h.t);
+  const quieto = t - movT > 60000, cerca = D && (d >= D * .95 || (d >= D * .85 && quieto));
+  if (cerca) return rit('gris', h.n, 'En el CH', 'Esperá tu minuto en el horario', km, '--', ref, h.t);
   const eta = Math.round((h.t - ds * 1000) / 1000) * 1000; // llegada si seguís al promedio desde acá
   if (a <= 15) rit('ok', h.n, n, 'En promedio', km, nec, ref, eta); else if (ds > 0) rit('av', h.n, n, 'Adelantado · aflojá', km, nec, ref, eta); else rit('mal', h.n, n, 'Atrasado · apurá', km, nec, ref, eta);
 }
