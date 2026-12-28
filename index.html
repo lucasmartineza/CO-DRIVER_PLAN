@@ -110,6 +110,7 @@
     <section><h3>Reloj oficial</h3><p class="ay">Tocá el botón justo cuando el reloj de la carrera marca segundo 00.</p>
       <div class="fila"><button id="cMen" class="btn">−1 s</button><button id="cSync" class="btn pri">Ahora son :00</button><button id="cMas" class="btn">+1 s</button><button id="cCero" class="btn">Hora del teléfono</button></div><p id="cOff" class="ay"></p></section>
     <section><h3>Ajustes</h3>
+      <div class="aj" style="margin-bottom:10px"><label>Idioma / Language<select id="jL"><option value="es">Español</option><option value="en">English</option></select></label></div>
       <div class="aj"><label>Parciales cada (km)<input id="jP" type="number" inputmode="decimal" min="0.5" step="0.5"></label>
       <label>Máxima en enlace (km/h)<input id="jE" type="number" inputmode="numeric"></label>
       <label>Máxima en recce (km/h)<input id="jR" type="number" inputmode="numeric"></label>
@@ -163,6 +164,7 @@
 <script src="maplibre-gl.js"></script>
 <script src="jszip.min.js"></script>
 <script src="pdf.min.js"></script>
+<script src="idioma.js"></script>
 <script src="nucleo.js"></script>
 <script src="app.js"></script>
 </body>

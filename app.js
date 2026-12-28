@@ -1,7 +1,7 @@
 /* NAVEGANTE 0.1.0 — pantalla. Los cálculos están en nucleo.js */
 (() => {
 'use strict';
-const VER = '0.7.0', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VER = '0.8.0', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
 /* ---------- Guardado ---------- */
@@ -289,9 +289,10 @@ $('lista').addEventListener('change', e => {
   race.act = Math.max(0, itin().indexOf(keep)); save(); lista(); cambio();
 });
 function menu(v) { $('menu').hidden = !v; if (v) { archivos(); estadoR(); lista(); ajustes(); } else setTimeout(() => { map && map.resize(); }, 50); }
-function ajustes() { $('jP').value = cfg.step; $('jE').value = cfg.maxE; $('jR').value = cfg.maxR; $('jS').checked = cfg.son; $('jA').checked = cfg.auto; $('jD').value = cfg.delay; V('cOff', cfg.off ? 'Corrección: ' + (cfg.off > 0 ? '+' : '−') + (Math.abs(cfg.off) / 1000).toFixed(1) + ' s' : 'Sin corrección'); $('jG').value = cfg.gap; $('vR').value = vistaDe('recce'); $('vE').value = vistaDe('enlace'); $('vS').value = vistaDe('stage'); $('vT').value = cfg.alt; $('jRef').value = cfg.sRef; $('jC').value = cfg.cal.toFixed(4); V('ver', 'Navegante ' + VER); }
+function ajustes() { $('jP').value = cfg.step; $('jE').value = cfg.maxE; $('jR').value = cfg.maxR; $('jS').checked = cfg.son; $('jA').checked = cfg.auto; $('jD').value = cfg.delay; V('cOff', cfg.off ? 'Corrección: ' + (cfg.off > 0 ? '+' : '−') + (Math.abs(cfg.off) / 1000).toFixed(1) + ' s' : 'Sin corrección'); $('jG').value = cfg.gap; $('vR').value = vistaDe('recce'); $('vE').value = vistaDe('enlace'); $('vS').value = vistaDe('stage'); $('vT').value = cfg.alt; $('jL').value = window.NAV_LANG || 'es'; $('jRef').value = cfg.sRef; $('jC').value = cfg.cal.toFixed(4); V('ver', 'Navegante ' + VER); }
 for (const [i, m] of [['vR', 'recce'], ['vE', 'enlace'], ['vS', 'stage']]) $(i).onchange = e => { cfg.vis = Object.assign({}, cfg.vis, { [m]: e.target.value }); saveCfg(); grilla(); vista(); };
 $('vT').onchange = e => { cfg.alt = +e.target.value; saveCfg(); };
+$('jL').onchange = e => { cfg.lang = e.target.value; saveCfg(); location.reload(); };
 $('jRef').onchange = e => { cfg.sRef = e.target.value; saveCfg(); ST = null; pinta(); };
 for (const [i, k, mn] of [['jP', 'step', .5], ['jE', 'maxE', 20], ['jR', 'maxR', 20], ['jD', 'delay', -600], ['jG', 'gap', 1], ['jC', 'cal', .8]]) $(i).onchange = e => { const v = parseFloat(e.target.value); if (v >= mn) { cfg[k] = v; saveCfg(); pKey = ''; lista(); } else e.target.value = cfg[k]; };
 $('jS').onchange = e => { cfg.son = e.target.checked; saveCfg(); bip(900, .1); }; $('jA').onchange = e => { cfg.auto = e.target.checked; saveCfg(); };
@@ -461,7 +462,7 @@ function tabs() {
   if (R) { const vis = { libro: 0, mapa: 0, marcas: 0 }; vis[cfg.rPag || 'libro'] = 1; const sp = cfg.rSp[cfg.rPag || 'libro']; if (sp) vis[sp] = 1; const two = (vis.libro + vis.mapa + vis.marcas) > 1;
     document.body.dataset.rv = 'custom'; $('pMapa').style.display = vis.mapa ? '' : 'none'; $('pMapa').style.flex = vis.mapa && !two ? '1 1 auto' : ''; $('pDer').style.display = vis.libro ? '' : 'none'; $('pMar').style.display = vis.marcas ? 'flex' : 'none'; $('corte').style.display = vis.mapa && two ? '' : 'none';
     pintaMarcas(); setTimeout(() => { if (map) map.resize(); if (pdf && vis.libro) verPag(race.pag, sigue ? curRow : null); }, 60); }
-  else colocar();
+  else { document.body.dataset.rv = ''; $('pMapa').style.display = ''; $('pMapa').style.flex = ''; $('pDer').style.display = ''; $('pMar').style.display = 'none'; $('corte').style.display = ''; colocar(); }
   if (editando) V('eTit', 'Pantalla ' + (pAct + 1) + ' de ' + P.length);
 }
 // El mapa y el libro son uno solo: se mudan a la pantalla que estás mirando
