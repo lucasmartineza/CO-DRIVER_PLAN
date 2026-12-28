@@ -1,7 +1,7 @@
 /* NAVEGANTE 0.1.0 — pantalla. Los cálculos están en nucleo.js */
 (() => {
 'use strict';
-const VER = '0.4.0', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VER = '0.5.0', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
 /* ---------- Guardado ---------- */
@@ -9,7 +9,8 @@ const dbP = new Promise((ok, no) => { const r = indexedDB.open('navegante', 1); 
 const kv = { get: async k => { const d = await dbP; return new Promise((ok, no) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); },
   set: async (k, v) => { const d = await dbP; return new Promise((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); },
   del: async k => { const d = await dbP; return new Promise(ok => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => ok(); }); } };
-const cfg = Object.assign({ step: 5, maxE: 110, maxR: 80, son: true, auto: true, tema: 'noche', modo: 'recce', off: 0, delay: 0, avisos: [5, 1], gap: 3, cal: 1, pm: 'km', vis: { recce: 'des', enlace: 'des', stage: 'des' }, alt: 5, rPag: 'libro', cR: 50, cE: 15, lR: 50, lE: 50, sat: false, norte: false }, JSON.parse(localStorage.getItem('nav-cfg') || '{}'));
+const cfg = Object.assign({ step: 5, maxE: 110, maxR: 80, son: true, auto: true, tema: 'noche', modo: 'recce', off: 0, delay: 0, avisos: [5, 1], gap: 3, cal: 1, pm: 'km', vis: { recce: 'des', enlace: 'des', stage: 'des' }, alt: 5, rPag: 'libro', sRef: 'mejor', sRec: false, cR: 50, cE: 15, lR: 50, lE: 50, sat: false, norte: false }, JSON.parse(localStorage.getItem('nav-cfg') || '{}'));
+if (cfg.layV !== 5) { cfg.lay = {}; cfg.vis = { recce: 'des', enlace: 'des', stage: 'des' }; cfg.layV = 5; }
 const saveCfg = () => localStorage.setItem('nav-cfg', JSON.stringify(cfg));
 let race = { sectors: [], kml: null, book: null, kmzName: '', pdfName: '', act: 0, rsec: 0, rm: 0, par: 0, parOff: false, odo: 0, cr: { on: false, t0: 0, ac: 0 }, pag: 1 };
 let tSave = 0, sim = null;
@@ -59,7 +60,7 @@ function onFix(f) { // {p:[lng,lat], t, v(m/s)|null, acc, h, dm}
     for (const g of S.gps || []) { const gm = (g.km - (S.base || 0)) * 1000, q = N.hav(g.p, f.p); if (q < 40 && Math.abs(gm - P.m) < Math.max(1200, P.m * .06)) P.m = gm; }
     if (P.m > D(S) && !S.rec.arr) P.m = Math.min(P.m, D(S) + 5000);
   }
-  if (recce()) autoSector(f); else eventos(S, m0, P.m, t0, f.t, f);
+  if (recce()) autoSector(f);
   guardaM(S); last = f; mapFix(f); pinta();
 }
 let tM = 0; function guardaM(S) { if (recce()) race.rm = P.m; else S.rec.m = P.m; const t = performance.now(); if (t - tM > 5000) { tM = t; save(); } }
@@ -101,11 +102,7 @@ function marcar() { if ($('bMarca').classList.contains('hecho')) return aviso('Y
 const beeps = new Set();
 function tick() {
   const t = now(); if (sim) simStep(t);
-  if (cfg.modo === 'enlace' && act()) {
-    const L = itin(), S = act(), sc = sched()[race.act], R = S.rec, nx = L[race.act + 1];
-    if (cfg.auto && S.kind === 'enlace' && R.arr != null && nx && (S.libre ? R.ch != null || t > R.arr + 12e4 : t > Math.max(sc.due || 0, R.arr) + 6e4)) { ir(race.act + 1, true); if (nx.gap && sim) simFin(); }
-    const obj = S.kind === 'tramo' ? sc.start : sc.due; if (obj != null && R.fin == null) { const r = Math.ceil((obj - t) / 1000); for (const [k, f, n] of [...cfg.avisos.map(m => [Math.round(m * 60), 750, 3]), [5, 900, 1], [4, 900, 1], [3, 900, 1], [2, 900, 1], [1, 900, 1], [0, 1500, 2]]) { const id = S.id + obj + '/' + k; if (r === k && !beeps.has(id)) { beeps.add(id); bip(f, k ? .1 : .3, n); if (k > 5) aviso((S.kind === 'tramo' ? 'Largada de ' + S.name : S.name.split('→').pop().trim()) + ' en ' + dur(k * 1000), 5000); } } }
-  }
+  if (cfg.modo === 'enlace') { const h = horA(); if (h) { const rr = Math.ceil((h.t - t) / 1000); for (const [k, f, n] of [...cfg.avisos.map(m => [Math.round(m * 60), 750, 3]), [5, 900, 1], [4, 900, 1], [3, 900, 1], [2, 900, 1], [1, 900, 1], [0, 1500, 2]]) { const id = h.id + h.t + '/' + k; if (rr === k && !beeps.has(id)) { beeps.add(id); bip(f, k ? .1 : .3, n); if (k > 5) aviso(h.n + ' en ' + dur(k * 1000), 5000); } } } }
   alarmas(); alternar(); pinta();
 }
 
@@ -117,6 +114,7 @@ function hero(e, tit, num, uni, eta) { const h = $('hero'); if (h.dataset.e !== 
 function pinta() {
   const t = now(); V('reloj', hms(t)); V('wRel', hms(t)); crono();
   const age = performance.now() - gpsT, g = $('gps'), e = sim ? 'ok' : !gpsT || age > 15000 ? 'off' : gpsAcc > 25 ? 'reg' : 'ok'; g.dataset.e = e; V2(g.lastElementChild, sim ? 'Simulado' : e === 'off' ? 'Sin GPS' : '±' + Math.round(gpsAcc) + ' m');
+  if (cfg.modo === 'enlace') return pintaEnlace(t, !sim && age > 6000 ? 0 : vel);
   const S = act(); if (!S) return; if (stg()) return pintaStage(S, !sim && age > 6000 ? 0 : vel);
   if (!P || P.sid !== S.id) setPos(S, recce() ? race.rm : S.rec.m);
   const v = !sim && age > 6000 ? 0 : vel, fu = $('fuera'); const out = P.trk && P.seen && P.off > 100 && v > 2; fu.hidden = !out; if (out) V('fuera', 'Fuera del camino · ' + mk(Math.min(P.off, 99e3)));
@@ -124,41 +122,7 @@ function pinta() {
     V('rNom', S.name); V('lapN', String(((S.rr || {}).lap || []).length + 1)); V('rVel', kmh(v)); V('rTot', ((S.base || 0) + P.m / 1000).toFixed(2)); V('rPar', (race.par / 1000).toFixed(2)); V('rPL', race.parOff ? 'Parcial detenido' : 'Parcial km'); $('bParcial').classList.toggle('det', race.parOff);
     $('rVel').parentNode.classList.toggle('pasa', v * 3.6 > cfg.maxR + 1); figura(S); return;
   }
-  const L = itin(), sc = sched()[race.act], R = S.rec, d = D(S), rem = Math.max(0, d - P.m);
-  const prev = L[race.act - 1], rd = sc.after ? (prev.rec.fin != null ? prev.rec.fin : null) : R.dep;
-  const k = N.linkState({ now: t, s: P.m, len: d, D: d, dep: sc.dep, due: sc.due, realDep: rd }), max = cfg.maxE, tr = S.kind === 'tramo';
-  const nom = $('sNom'); V2(nom.children[0], S.name); V2(nom.children[1], (race.act + 1) + '/' + L.length);
-  V('gRem', rem < 9995 ? (rem / 1000).toFixed(2) : (rem / 1000).toFixed(1)); V('gRec', (P.m / 1000).toFixed(P.m < 99950 ? 2 : 0)); V('t1', (race.par / 1000).toFixed(2)); V('t2', ((race.t2 || 0) / 1000).toFixed(2)); V('gVel', kmh(v)); $('trips').classList.toggle('det', !!race.parOff); $('bPau').classList.toggle('on', !!race.parOff);
-  $('gVel').parentNode.classList.toggle('pasa', !tr && v * 3.6 > max + 2);
-  const hh = x => x != null ? hmF(x) : '--:--';
-  if (tr) {
-    V('tLl', 'Largada'); V('tL', hh(sc.start)); V('tAl', 'Tramo'); V('tA', (d / 1000).toFixed(2)); V('tNl', 'Recorrido'); V('tN', (P.m / 1000).toFixed(2));
-    const el = sc.start != null ? (R.fin != null ? R.fin : t) - sc.start : null;
-    if (R.fin != null) hero('ok', S.name + ' terminado', durT(R.fin - sc.start)); else if (el == null) hero('gris', 'Esperando la largada', '--:--'); else if (el < 0) hero('av', 'Largás en', dur(-el + 999)); else if (R.dep == null && el < 15000) hero('ok', '¡Largada!', String(Math.floor(el / 1000)), 's'); else if (R.dep == null) hero('av', 'Largada demorada', '+' + dur(el)); else hero('gris', 'En el tramo', dur(el), '', 'Faltan ' + (rem / 1000).toFixed(2) + ' km');
-    $('prom').hidden = true;
-  } else {
-    $('prom').hidden = false; const tg = k.toGo;
-    V('tLl', sc.after ? 'Largada ' + prev.name : 'Último CH'); V('tL', hh(sc.start)); V('tAl', 'Otorgado'); V('tA', S.allowed ? durMin(S.allowed).replace(' min', '′') : '--'); V('tNl', 'Próximo CH'); V('tN', hh(sc.due));
-    const q = k.eta && P.m > 500 && sc.due != null ? N.penal(k.eta, sc.due, true) : null, eta = R.arr == null && k.started ? 'Faltan ' + (rem / 1000).toFixed(rem < 9995 ? 2 : 1) + ' km' + (q ? ' · llegás ' + hmF(k.eta) + (q.min > 30 ? ' · fuera' : q.seg ? ' (+' + (q.seg < 60 ? q.seg + ' s' : dur(q.seg * 1000)) + ')' : '') : '') : '';
-    if (sc.due == null) hero('gris', sc.start == null && S.allowed ? 'Tocá Último CH y poné la hora' : 'Tocá Otorgado y poné el tiempo', '--:--');
-    else if (R.ch != null) { const p = N.penal(R.ch, sc.due, S.libre); hero(p.seg ? 'mal' : 'ok', p.seg ? 'Presentado · penaliza' : 'Presentado sin penalización', p.seg ? dur(p.seg * 1000) : hmF(R.ch)); }
-    else if (!k.started) hero('av', 'Salís en', dur(k.toStart + 999));
-    else if (tg > 6e4) hero(R.arr != null ? (S.libre ? 'ok' : 'ade') : 'gris', R.arr != null ? (S.libre ? 'Podés presentarte ya' : 'En el CH · no entres a la zona') : 'Falta para el CH', dur(tg + 999), '', eta);
-    else if (tg > 0) hero('av', R.arr != null ? 'Entrá a la zona · esperá tu minuto' : 'Último minuto', dur(tg + 999), '', eta);
-    else if (tg > -6e4) hero('ok', '¡Tu minuto! Entregá el carnet', String(Math.ceil((6e4 + tg) / 1000)), 's', eta);
-    else hero('mal', 'Tarde · penaliza ' + dur(N.penal(t, sc.due).seg * 1000), '+' + dur(-tg), '', eta);
-    // Promedio: ideal (km oficiales / tiempo otorgado), real y necesario para llegar en hora
-    const ideal = S.prom ? S.prom / 3.6 : k.vIdeal || (S.allowed ? d / (S.allowed / 1000) : null), need = k.vNeed, act2 = R.arr == null && k.started && k.vIdeal;
-    V('gOfi', kmh(ideal)); V('gAvg', kmh(R.arr != null && rd != null ? d / ((R.arr - rd) / 1000) : k.vAvg)); V('gNec', !act2 ? '–' : need === Infinity || need * 3.6 > 250 ? '+250' : kmh(need));
-    const imp = act2 && need * 3.6 > max && rem > 200; $('dNec').classList.toggle('pasa', !!imp);
-    const pr = $('prom'); let pe = 'gris', pt = 'Promedio', pd = '';
-    if (act2) { const a = Math.abs(k.dt), n = a < 59.5 ? Math.round(a) + ' s' : dur(Math.round(a) * 1000); if (a <= 10) { pe = 'ok'; pt = 'En promedio'; pd = n; } else if (k.dt < 0) { pe = 'mal'; pt = imp ? 'No llegás a ' + max : 'Apurá · atrasado'; pd = n; } else { pe = 'ade'; pt = 'Aflojá · adelantado'; pd = n; } }
-    if (pr.dataset.e !== pe) pr.dataset.e = pe; V('pTit', pt); V('pDt', pd); $('hBar').hidden = !act2;
-    if (act2) { const w = Math.min(50, Math.abs(k.dt) / 120 * 50), Lf = k.dt < 0, i = $('hFill'); i.style.width = w + '%'; i.style.left = Lf ? 50 - w + '%' : '50%'; const M = $('hM'); V('hM', (Lf ? '−' : '+') + mk(Math.abs(k.dm))); M.style.left = Lf ? '50%' : 'auto'; M.style.right = Lf ? 'auto' : '50%'; }
-  }
-  parciales(S, sc, d, t); figura(S);
-  $('demora').hidden = !sinSalir(S, sc); const bm = tr ? (R.dep == null && R.fin == null ? 'Largué ahora' : R.fin == null ? 'Llegué' : '') : R.ch != null ? '' : 'Check-in';
-  V('bMarca', bm || 'Tomado'); $('bMarca').classList.toggle('hecho', !bm);
+  pintaEnlace(t, v);
 }
 function crono() { const c = race.cr; const ms = c.ac + (c.on ? Date.now() - c.t0 : 0); V('crN', c.on ? dur(ms) : ms < 36e5 ? durT(ms) : dur(ms)); V('crL', c.on ? 'Tocá para parar' : ms ? 'Mantené para poner en 0' : 'Cronómetro · tocá'); $('bCrono').classList.toggle('on', c.on); }
 const V2 = (e, t) => { if (e.textContent !== t) e.textContent = t; };
@@ -324,9 +288,10 @@ $('lista').addEventListener('change', e => {
   race.act = Math.max(0, itin().indexOf(keep)); save(); lista(); cambio();
 });
 function menu(v) { $('menu').hidden = !v; if (v) { archivos(); estadoR(); lista(); ajustes(); } else setTimeout(() => { map && map.resize(); }, 50); }
-function ajustes() { $('jP').value = cfg.step; $('jE').value = cfg.maxE; $('jR').value = cfg.maxR; $('jS').checked = cfg.son; $('jA').checked = cfg.auto; $('jD').value = cfg.delay; V('cOff', cfg.off ? 'Corrección: ' + (cfg.off > 0 ? '+' : '−') + (Math.abs(cfg.off) / 1000).toFixed(1) + ' s' : 'Sin corrección'); $('jG').value = cfg.gap; $('vR').value = vistaDe('recce'); $('vE').value = vistaDe('enlace'); $('vS').value = vistaDe('stage'); $('vT').value = cfg.alt; $('jC').value = cfg.cal.toFixed(4); V('ver', 'Navegante ' + VER); }
+function ajustes() { $('jP').value = cfg.step; $('jE').value = cfg.maxE; $('jR').value = cfg.maxR; $('jS').checked = cfg.son; $('jA').checked = cfg.auto; $('jD').value = cfg.delay; V('cOff', cfg.off ? 'Corrección: ' + (cfg.off > 0 ? '+' : '−') + (Math.abs(cfg.off) / 1000).toFixed(1) + ' s' : 'Sin corrección'); $('jG').value = cfg.gap; $('vR').value = vistaDe('recce'); $('vE').value = vistaDe('enlace'); $('vS').value = vistaDe('stage'); $('vT').value = cfg.alt; $('jRef').value = cfg.sRef; $('jC').value = cfg.cal.toFixed(4); V('ver', 'Navegante ' + VER); }
 for (const [i, m] of [['vR', 'recce'], ['vE', 'enlace'], ['vS', 'stage']]) $(i).onchange = e => { cfg.vis = Object.assign({}, cfg.vis, { [m]: e.target.value }); saveCfg(); grilla(); vista(); };
 $('vT').onchange = e => { cfg.alt = +e.target.value; saveCfg(); };
+$('jRef').onchange = e => { cfg.sRef = e.target.value; saveCfg(); ST = null; pinta(); };
 for (const [i, k, mn] of [['jP', 'step', .5], ['jE', 'maxE', 20], ['jR', 'maxR', 20], ['jD', 'delay', -600], ['jG', 'gap', 1], ['jC', 'cal', .8]]) $(i).onchange = e => { const v = parseFloat(e.target.value); if (v >= mn) { cfg[k] = v; saveCfg(); pKey = ''; lista(); } else e.target.value = cfg[k]; };
 $('jS').onchange = e => { cfg.son = e.target.checked; saveCfg(); bip(900, .1); }; $('jA').onchange = e => { cfg.auto = e.target.checked; saveCfg(); };
 const corr = v => { cfg.off = v; saveCfg(); ajustes(); }; $('cMen').onclick = () => corr(cfg.off - 1000); $('cMas').onclick = () => corr(cfg.off + 1000); $('cCero').onclick = () => corr(0); $('cSync').onclick = () => { const t = Date.now() + cfg.off; corr(cfg.off + Math.round(t / 6e4) * 6e4 - t); };
@@ -406,14 +371,14 @@ $('nComp').onclick = () => { const { o, tot } = carnetDatos(), T = ['Sector\tKm\
   I.forEach(i => $(i).oninput = () => { const j = uso.indexOf(i); if (j >= 0) uso.splice(j, 1); uso.unshift(i); calc(); }); $('tBor').onclick = () => I.forEach(i => { $(i).value = ''; $(i).classList.remove('sale'); });
   $('tSec').onclick = () => { const S = act(); if (!S) return; $('tK').value = ((S.kind === 'enlace' ? S.base || 0 : 0) + D(S) / 1000).toFixed(2).replace('.', ','); if (S.allowed) { const m = S.allowed / 6e4; $('tT').value = Math.floor(m / 60) + ':' + p2(m % 60); uso.splice(0, 3, 'tT', 'tK'); calc(); } }; }
 $('mRecce').onclick = () => setModo('recce'); $('mEnlace').onclick = () => setModo('enlace'); $('mStage').onclick = () => setModo('stage'); $('bTema').onclick = () => { cfg.tema = cfg.tema === 'sol' ? 'noche' : 'sol'; saveCfg(); tema(); }; $('bMenu').onclick = () => menu(true); $('bCerrar').onclick = () => menu(false);
-$('sAnt').onclick = () => stg() ? irS(-1) : ir(race.act - 1); $('sSig').onclick = () => stg() ? irS(1) : ir(race.act + 1); $('sNom').onclick = () => { abierto = act().id; menu(true); const e = document.querySelector('.ed'); e && e.scrollIntoView({ block: 'center' }); }; 
+$('sAnt').onclick = () => stg() ? irS(-1) : cfg.modo === 'enlace' ? irH(-1) : ir(race.act - 1); $('sSig').onclick = () => stg() ? irS(1) : cfg.modo === 'enlace' ? irH(1) : ir(race.act + 1); $('sNom').onclick = () => { if (cfg.modo === 'enlace') return hojaH(); abierto = act().id; menu(true); const e = document.querySelector('.ed'); e && e.scrollIntoView({ block: 'center' }); }; 
 /* Enlace al estilo tripmeter: Trip 1 (tocar = 0), Trip 2 (mantener = 0), − / + 10 m (mantener = 100 m), pausa */
 const ajusta = m => { race.par = Math.max(0, race.par + m); race.t2 = Math.max(0, (race.t2 || 0) + m); const S = act(); if (S && P && !P.trk) { P.m = Math.max(0, P.m + m); guardaM(S); } bip(m > 0 ? 1100 : 700, .04); save(); pinta(); };
 tocar($('bMen'), () => ajusta(-10), () => ajusta(-100)); tocar($('bMas'), () => ajusta(10), () => ajusta(100));
 $('bPau').onclick = () => { race.parOff = !race.parOff; bip(race.parOff ? 800 : 1200, .07); aviso(race.parOff ? 'Trips en pausa' : 'Trips andando'); save(); pinta(); };
 const pideHora = (txt, def, ok) => { const v = prompt(txt, def != null ? hmF(def) : ''); if (v == null) return; const m = /^(\d{1,2})[:.](\d\d)$/.exec(v.trim()); if (!m || m[1] > 23 || m[2] > 59) return aviso('Escribí la hora así: 09:53'); const d = new Date(now()); d.setHours(m[1], m[2], 0, 0); let t = d.getTime(); if (t < now() - 432e5) t += 864e5; if (t > now() + 432e5) t -= 864e5; ok(t); save(); cambio(); };
 $('dM1').onclick = () => sumarMin(1); $('dM5').onclick = () => sumarMin(5); $('dMm').onclick = () => sumarMin(-1);
-const ponerKm = () => { const S = act(), v = prompt('Km del libro de ruta en el lugar donde estás ahora', ((S.base || 0) + P.m / 1000).toFixed(2)); if (v == null) return; const k = parseFloat(v.replace(',', '.')); if (!(k >= 0)) return; corrige(k); }; const corrige = k => { const S = act(), nm = (k - (S.base || 0)) * 1000, q = nm / P.m; if (!P.trk && P.m > 3000 && Math.abs(q - 1) > .002 && Math.abs(q - 1) < .05 && confirm('El odómetro difiere ' + ((q - 1) * 100).toFixed(1) + ' % del libro. ¿Calibrarlo con esta medida?')) { cfg.cal = cfg.cal * q; saveCfg(); } P.m = Math.max(0, nm); if (P.trk) P.trk.s = P.m / D(S) * P.trk.p.len; P.seen = true; figKey = ''; guardaM(S); pinta(); }; 
+const ponerKm = () => { const S = act(), v = prompt('Km del libro de ruta en el lugar donde estás ahora', ((S.base || 0) + P.m / 1000).toFixed(2)); if (v == null) return; const k = parseFloat(v.replace(',', '.')); if (!(k >= 0)) return; corrige(k); }; const corrige = k => { const S = act(), nm = (k - (S.base || 0)) * 1000, q = nm / P.m; P.m = Math.max(0, nm); if (P.trk) P.trk.s = P.m / D(S) * P.trk.p.len; P.seen = true; figKey = ''; guardaM(S); pinta(); }; 
 /* Tocar o mantener apretado */
 function tocar(el, tap, hold) {
   let h = 0, done = false, ok = false; el.classList.add('man'); el.oncontextmenu = e => e.preventDefault();
@@ -444,32 +409,34 @@ let tR = 0; addEventListener('resize', () => { clearTimeout(tR); tR = setTimeout
 const X_ = '<svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
 const WD = {
   mapa: { n: 'Mapa', d: 'Con tu posición', m: 'es', ancho: 1, h: () => '<div class="wmap" id="wMap"></div>' },
-  ultCH: { n: 'Último CH', d: 'Hora del último control', m: 'e', h: () => '<button class="wt" id="tLast"><span id="tLl">Último CH</span><b id="tL" class="num">--:--</b></button>' },
-  otorgado: { n: 'Otorgado', d: 'Tiempo para el sector', m: 'e', h: () => '<button class="wt" id="tAll"><span id="tAl">Otorgado</span><b id="tA" class="num">--</b></button>' },
-  proxCH: { n: 'Próximo CH', d: 'Hora de presentación', m: 'e', h: () => '<button class="wt" id="tNext"><span id="tNl">Próximo CH</span><b id="tN" class="num">--:--</b></button>' },
-  cuenta: { n: 'Falta para el CH', d: 'Cuenta regresiva grande', m: 'e', ancho: 1, h: () => '<div id="hero" class="big" data-e="gris"><div id="hTit">Sin datos</div><div id="hMid"><div id="hNum" class="num">–</div><div id="hUni"></div></div><div id="hEta" class="num"></div></div>' },
-  promedio: { n: 'Promedio', d: 'Adelanto, atraso y promedios', m: 'e', ancho: 1, h: () => '<div id="prom" class="big" data-e="gris"><div class="pc"><b id="pTit">Promedio</b><b id="pDt" class="num"></b></div><div id="hBar"><i id="hFill"></i><u></u><span id="hM" class="num"></span></div><div class="p3"><div><span>Ideal</span><b id="gOfi" class="num">–</b></div><div><span>Real</span><b id="gAvg" class="num">–</b></div><div id="dNec"><span>Necesario</span><b id="gNec" class="num">–</b></div></div></div>' },
+  ultCH: { n: 'Último CH', d: 'Hora del último control', m: '', h: () => '<button class="wt" id="tLast"><span id="tLl">Último CH</span><b id="tL" class="num">--:--</b></button>' },
+  otorgado: { n: 'Otorgado', d: 'Tiempo para el sector', m: '', h: () => '<button class="wt" id="tAll"><span id="tAl">Otorgado</span><b id="tA" class="num">--</b></button>' },
+  proxCH: { n: 'Próximo CH', d: 'Hora de presentación', m: '', h: () => '<button class="wt" id="tNext"><span id="tNl">Próximo CH</span><b id="tN" class="num">--:--</b></button>' },
+  hora: { n: 'Hora de carrera', d: 'Hora con segundos, grande', m: 'e', ancho: 1, h: () => '<div class="wt hora"><span>Hora de carrera</span><b id="wHora" class="num">--:--:--</b></div>' },
+  meta: { n: 'Entrar a las', d: 'El horario que cargaste', m: 'e', ancho: 1, h: () => '<button class="wt meta" id="wMeta"><span id="mtN">Entrar a las</span><b id="mtT" class="num">--:--</b></button>' },
+  cuenta: { n: 'Cuenta regresiva', d: 'Hasta el horario cargado', m: 'e', ancho: 1, h: () => '<div id="hero" class="big" data-e="gris"><div id="hTit">Sin datos</div><div id="hMid"><div id="hNum" class="num">–</div><div id="hUni"></div></div><div id="hEta" class="num"></div></div>' },
+  promedio: { n: 'Promedio', d: 'Adelanto, atraso y promedios', m: '', ancho: 1, h: () => '<div id="prom" class="big" data-e="gris"><div class="pc"><b id="pTit">Promedio</b><b id="pDt" class="num"></b></div><div id="hBar"><i id="hFill"></i><u></u><span id="hM" class="num"></span></div><div class="p3"><div><span>Ideal</span><b id="gOfi" class="num">–</b></div><div><span>Real</span><b id="gAvg" class="num">–</b></div><div id="dNec"><span>Necesario</span><b id="gNec" class="num">–</b></div></div></div>' },
   trip1: { n: 'Trip 1', d: 'Tocá = 0', m: 'e', h: () => '<button class="wt" id="bT1"><span>Trip 1 · tocá = 0</span><b id="t1" class="num">0.00</b></button>' },
   trip2: { n: 'Trip 2', d: 'Mantené = 0', m: 'e', h: () => '<button class="wt" id="bT2"><span>Trip 2 · mantené</span><b id="t2" class="num">0.00</b></button>' },
   vel: { n: 'Velocidad', d: 'km/h del GPS', m: 'es', h: () => '<div class="wt"><span>km/h</span><b id="gVel" class="num">0</b></div>' },
-  faltan: { n: 'Faltan km', d: 'Hasta el próximo CH', m: 'e', h: () => '<div class="wt"><span>Faltan km</span><b id="gRem" class="num">–</b></div>' },
-  recorr: { n: 'Recorridos', d: 'Km del sector', m: 'e', h: () => '<div class="wt"><span>Recorridos</span><b id="gRec" class="num">–</b></div>' },
+  faltan: { n: 'Faltan km', d: 'Hasta el próximo CH', m: '', h: () => '<div class="wt"><span>Faltan km</span><b id="gRem" class="num">–</b></div>' },
+  recorr: { n: 'Recorridos', d: 'Km del sector', m: '', h: () => '<div class="wt"><span>Recorridos</span><b id="gRec" class="num">–</b></div>' },
   reloj: { n: 'Reloj', d: 'Hora oficial grande', m: 'es', h: () => '<div class="wt"><span>Hora</span><b id="wRel" class="num">--:--:--</b></div>' },
-  parciales: { n: 'Parciales', d: 'Por km, figura o a mano', m: 'e', ancho: 1, fijo: 1, h: () => '<div id="parc"><div id="pModo"><button data-p="km">Por km</button><button data-p="fig">Por figura</button><button data-p="man">A mano</button></div><table><thead id="pH"></thead><tbody id="pT"></tbody></table></div>' },
-  delta: { n: 'Delta', d: 'Contra la mejor pasada', m: 's', ancho: 1, h: () => '<div id="dlt" class="big" data-e="gris"><div class="dc"><b id="dTit">Stage</b><b id="dRef">vs mejor</b></div><div id="dMid"><div id="dNum" class="num">--</div></div><div id="dEst"></div><div class="d2"><div><span>Tiempo</span><b id="dT" class="num">--</b></div><div><span>Km</span><b id="dK" class="num">--</b></div></div></div>' },
+  parciales: { n: 'Parciales', d: 'Por km, figura o a mano', m: '', ancho: 1, fijo: 1, h: () => '<div id="parc"><div id="pModo"><button data-p="km">Por km</button><button data-p="fig">Por figura</button><button data-p="man">A mano</button></div><table><thead id="pH"></thead><tbody id="pT"></tbody></table></div>' },
+  delta: { n: 'Delta', d: 'Verde o rojo contra la referencia', m: 's', ancho: 1, h: () => '<div id="dlt" class="big" data-e="gris"><div class="dc"><b id="dTit">Stage</b><b id="dRef">vs mejor</b></div><div id="dMid"><div id="dNum" class="num">--</div></div><div id="dEst"></div><div class="d2"><div><span id="dTl">Tiempo</span><b id="dT" class="num">--</b></div><div><span id="dKl">Km</span><b id="dK" class="num">--</b></div></div></div>' },
   tabla: { n: 'Parciales del tramo', d: 'Diferencia en cada punto', m: 's', ancho: 1, fijo: 1, h: () => '<div id="sTab"></div><div id="sPas"></div>' }
 };
 /* Cada modo tiene varias pantallas; cada pantalla es una grilla de widgets que se arma a gusto */
 const DEFP = {
-  enlace: [{ w: [['cuenta', 'L'], ['ultCH', 'S'], ['otorgado', 'S'], ['proxCH', 'S']] }, { w: [['promedio', 'L'], ['faltan', 'M'], ['vel', 'M'], ['parciales', 'L']] }, { w: [['mapa', 'L'], ['trip1', 'M'], ['trip2', 'M']] }],
-  stage: [{ w: [['delta', 'L'], ['tabla', 'L']] }, { w: [['mapa', 'L'], ['vel', 'M'], ['reloj', 'M']] }]
+  enlace: [{ w: [['hora', 'L'], ['meta', 'L'], ['cuenta', 'L']] }, { w: [['trip1', 'M'], ['trip2', 'M'], ['vel', 'L'], ['mapa', 'L']] }],
+  stage: [{ w: [['delta', 'L']] }, { w: [['tabla', 'L'], ['mapa', 'L'], ['vel', 'M'], ['reloj', 'M']] }]
 };
 const vibra = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} };
 let editando = false, pAct = 0, toqueT = 0, altT = 0;
 const pags = () => { let L = cfg.lay && cfg.lay[cfg.modo]; if (L && L.length && Array.isArray(L[0])) L = [{ w: L }]; return (L && L.length ? L : DEFP[cfg.modo] || []).map(p => ({ w: (p.w || []).filter(w => WD[w[0]]) })); };
 const setPags = P => { cfg.lay = cfg.lay || {}; cfg.lay[cfg.modo] = P; saveCfg(); };
 const vistaDe = m => (cfg.vis || {})[m || cfg.modo] || 'des';
-const CORTO = { cuenta: 'Cuenta', ultCH: 'Horarios', otorgado: 'Horarios', proxCH: 'Horarios', promedio: 'Promedio', trip1: 'Trip', trip2: 'Trip', mapa: 'Mapa', delta: 'Delta', tabla: 'Parciales', parciales: 'Parciales', vel: 'Velocidad', faltan: 'Faltan', recorr: 'Km', reloj: 'Reloj' };
+const CORTO = { hora: 'Horario', meta: 'Horario', cuenta: 'Cuenta', ultCH: 'Horarios', otorgado: 'Horarios', proxCH: 'Horarios', promedio: 'Promedio', trip1: 'Trip', trip2: 'Trip', mapa: 'Mapa', delta: 'Delta', tabla: 'Parciales', parciales: 'Parciales', vel: 'Velocidad', faltan: 'Faltan', recorr: 'Km', reloj: 'Reloj' };
 const nomPag = p => p.w.length ? CORTO[p.w[0][0]] || WD[p.w[0][0]].n : 'Vacía';
 function grilla() {
   const g = $('grid'), pm = document.getElementById('pMapa'); if (pm) $('cuerpo').insertBefore(pm, $('corte'));
@@ -505,8 +472,7 @@ function pagCon(t) { return pags().findIndex(p => p.w.some(w => w[0] === t)); }
 function urgente() {
   if (recce()) { const S = act(); if (!S || !P) return -1; const km = (S.base || 0) + P.m / 1000, r = (S.rows || []).find(q => q.km > km + .004); return r && (r.km - km) * 1000 < 150 ? 0 : -1; }
   if (stg()) { if (ST && (ST.est === 'listo' || (ST.pin && performance.now() < ST.pin))) return pagCon('delta'); return -1; }
-  const S = act(); if (!S || S.kind !== 'enlace') return -1; const sc = sched()[race.act], tg = sc.due != null ? sc.due - now() : null;
-  return (tg != null && tg < 9e4 && S.rec.ch == null) || (S.rec.arr != null && S.rec.ch == null) ? pagCon('cuenta') : -1;
+  const h = horA(); if (!h) return -1; const r = h.t - now(); return r < 6e4 && r > -6e4 ? pagCon('cuenta') : -1;
 }
 function alternar() {
   if (editando || vistaDe() !== 'alt' || document.querySelector('.hoja:not([hidden]),#menu:not([hidden]),#calc:not([hidden]),#carnet:not([hidden])')) return;
@@ -540,49 +506,74 @@ $('ePMen').onclick = () => { const P = pags(); if (P.length < 2) return aviso('T
 $('mPers').onclick = () => { menu(false); if (recce()) setModo('enlace'); editar(true); };
 document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) vibra(); }, true);
 
+/* ---------- Modo Enlace: horarios que carga el navegante ---------- */
+const hor = () => (race.hor = race.hor || []), horA = () => hor().find(h => h.id === race.hAct) || null;
+function irH(d) { const L = hor(); if (!L.length) return hojaH(); const i = Math.max(0, Math.min(L.length - 1, L.indexOf(horA()) + d)); race.hAct = L[i].id; bip(1000, .05); save(); pinta(); }
+function pintaEnlace(t, v) {
+  const L = hor(), h = horA(), i = L.indexOf(h), nom = $('sNom');
+  if (nom.children[0]) { V2(nom.children[0], h ? h.n : 'Sin horarios'); V2(nom.children[1], h ? (i + 1) + '/' + L.length : 'tocá'); }
+  V('wHora', hms(t)); V('t1', (race.par / 1000).toFixed(2)); V('t2', ((race.t2 || 0) / 1000).toFixed(2)); V('gVel', kmh(v)); $('trips').classList.toggle('det', !!race.parOff);
+  V('mtN', h ? 'Entrar a ' + h.n + ' a las' : 'Tocá para cargar un horario'); V('mtT', h ? hmF(h.t) : '--:--');
+  if (!h) return hero('gris', 'Cargá un horario', '--:--', '', 'Tocá Horarios abajo');
+  const r = h.t - t;
+  if (r > 6e4) hero('gris', 'Faltan', dur(r + 999));
+  else if (r > 0) hero('av', 'Último minuto', String(Math.ceil(r / 1000)), 's');
+  else if (r > -6e4) hero('ok', '¡Tu minuto!', String(Math.ceil((6e4 + r) / 1000)), 's');
+  else hero('mal', 'Pasó tu minuto', '+' + dur(-r));
+}
+const enHora = v => { const m = /^(\d{1,2})[:.](\d\d)$/.exec((v || '').trim()); if (!m || m[1] > 23 || m[2] > 59) return null; const d = new Date(now()); d.setHours(+m[1], +m[2], 0, 0); let x = d.getTime(); if (x < now() - 432e5) x += 864e5; if (x > now() + 432e5) x -= 864e5; return x; };
+function hojaH() { const L = hor(), a = horA(); $('hLis').innerHTML = L.map(h => `<div class="hi ${h === a ? 'on' : ''}" data-h="${h.id}"><b class="num">${hmF(h.t)}</b><span>${esc(h.n)}${h === a ? '<em>en pantalla</em>' : ''}</span><button data-q="${h.id}" aria-label="Quitar ${esc(h.n)}">Quitar</button></div>`).join('') || '<p>Todavía no cargaste horarios.</p>'; $('hN').value = 'CH ' + (L.length + 1); if (!$('hT').value) $('hT').value = ''; calcH(); $('hHoja').hidden = false; }
+function calcH() { const s = enHora($('hS').value), o = N.parseDur($('hO').value); if (s != null && o > 0) { const x = s + o; $('hT').value = hmF(x); V('hR', hmF(s) + ' + ' + durMin(o) + ' = ' + hmF(x)); } else V('hR', 'Escribí la salida y el otorgado (25 = minutos, 1:10 = horas)'); }
+$('hS').oninput = $('hO').oninput = calcH;
+$('hAdd').onclick = () => { const x = enHora($('hT').value); if (x == null) return aviso('Poné la hora, por ejemplo 11:27'); const L = hor(), h = { id: N.id(), n: $('hN').value.trim() || 'CH ' + (L.length + 1), t: x }; L.push(h); L.sort((a, b) => a.t - b.t); if (!horA() || $('hYa').checked) race.hAct = h.id; $('hT').value = ''; $('hS').value = ''; $('hO').value = ''; bip(1100, .07); save(true); hojaH(); pinta(); aviso(h.n + ' · ' + hmF(h.t)); };
+$('hLis').onclick = e => { const q = e.target.closest('[data-q]'); if (q) { if (!confirm('¿Quitar este horario?')) return; race.hor = hor().filter(h => h.id !== q.dataset.q); if (race.hAct === q.dataset.q) race.hAct = (race.hor[0] || {}).id; save(true); hojaH(); return pinta(); } const it = e.target.closest('[data-h]'); if (it) { race.hAct = it.dataset.h; save(); hojaH(); pinta(); } };
+$('hCer').onclick = () => { $('hHoja').hidden = true; }; $('bHor').onclick = hojaH;
+
 /* ---------- Modo Stage: tiempos del tramo contra la mejor pasada ---------- */
 let ST = null;
 const stKey = S => S.c ? [S.c[0], S.c[S.c.length - 1]].map(p => p.map(x => x.toFixed(4)).join(',')).join('|') : S.name;
 const stD = S => { race.st = race.st || {}; const k = stKey(S); return race.st[k] || (race.st[k] = { ini: null, fin: null, pts: [], pas: [] }); };
 const lims = (S, X) => [X.ini != null ? X.ini : 0, X.fin != null ? X.fin : pathOf(S).len];
 const mejor = X => X.pas.reduce((a, q) => !a || q.tot < a.tot ? q : a, null);
+const refP = X => cfg.sRef === 'primera' ? X.pas[0] || null : mejor(X), refN = () => cfg.sRef === 'primera' ? '1ª pasada' : 'mejor';
 const refAt = (q, ds) => { const T = q.tr; if (!T.length || ds <= 0) return 0; if (ds >= T[T.length - 1][0]) return q.tot != null ? q.tot : T[T.length - 1][1]; let a = 0, b = T.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (T[m][0] <= ds) a = m; else b = m; } return T[a][1] + (ds - T[a][0]) / ((T[b][0] - T[a][0]) || 1) * (T[b][1] - T[a][1]); };
 const sg = d => (d < 0 ? '−' : d > 0 ? '+' : '±') + Math.abs(d).toFixed(1);
 function elegirTramo() { const L = itin(); let i = race.stg; if (!(L[i] && L[i].kind === 'tramo')) { i = L.findIndex((s, j) => j >= race.act && s.kind === 'tramo'); if (i < 0) i = L.findIndex(s => s.kind === 'tramo'); } race.stg = Math.max(0, i); ST = null; }
 function irS(dir) { const L = itin(); let i = race.stg || 0; do { i += dir; } while (L[i] && L[i].kind !== 'tramo'); if (!L[i]) return; race.stg = i; ST = null; save(); cambio(); }
-function nuevoST(S) { const X = stD(S), r = race.stRun; ST = { sid: S.id, X, trk: S.c ? new N.Tracker(pathOf(S)) : null, s: null, t: null, est: 'espera', t0: null, tr: [], ref: mejor(X), q0: 0 }; if (r && r.k === stKey(S) && r.t0 && now() - r.t0 < 36e5) Object.assign(ST, { est: 'corre', t0: r.t0, tr: r.tr || [] }); return ST; }
+function nuevoST(S) { const X = stD(S), r = race.stRun; ST = { sid: S.id, X, trk: S.c ? new N.Tracker(pathOf(S)) : null, s: null, t: null, est: 'espera', t0: null, tr: [], ref: refP(X), q0: 0 }; if (r && r.k === stKey(S) && r.t0 && now() - r.t0 < 36e5) Object.assign(ST, { est: 'corre', t0: r.t0, tr: r.tr || [] }); return ST; }
 function stageFix(f, dt, v) {
   const S = act(); if (!S || S.kind !== 'tramo') return; if (!ST || ST.sid !== S.id) nuevoST(S); if (!ST.trk) return;
   const r = ST.trk.fix(f.p, dt, v), [sI, sF] = lims(S, ST.X), ps = ST.s, pt = ST.t, s = r.s != null && r.off < 120 ? r.s : null, t = f.t; ST.off = r.off; ST.s = s; ST.t = t;
   const cruza = x => ps != null && s != null && ps < x && s >= x ? pt + (t - pt) * (x - ps) / (s - ps) : null;
-  if (ST.est === 'espera' || ST.est === 'fin') {
-    if (s != null && Math.abs(s - sI) < 120 && v < 1.5) { ST.q0 = ST.q0 || t; if (t - ST.q0 > 1500) { ST.est = 'listo'; ST.sl = s; ST.ref = mejor(ST.X); bip(1000, .1, 2); aviso('Listo para largar ' + S.name); } } else ST.q0 = 0;
-    const x = cruza(sI); if (x != null && v > 3) largar(S, x);
-  } else if (ST.est === 'listo') {
-    if (s != null && s > Math.max(sI, ST.sl) + 4 && v > 1.5) { const x = cruza(Math.max(sI, ST.sl) + 1); largar(S, x != null ? x : pt); } else if (s == null || Math.abs(s - sI) > 250) ST.est = 'espera';
+  if (cfg.sRec) return; // en el reconocimiento solo se ubica el auto para marcar puntos
+  if (ST.est === 'espera' || ST.est === 'fin') { const x = cruza(sI); if (x != null && v > 3) largar(S, x); // la largada es una línea: corre al cruzarla
   } else if (ST.est === 'corre' && s != null) {
     const ds = s - sI, l = ST.tr[ST.tr.length - 1]; if (ds > (l ? l[0] : -1) + 3 && ds < sF - sI) ST.tr.push([Math.round(ds), Math.round(t - ST.t0)]);
-    ST.X.pts.filter(p => p > sI && p < sF).forEach((p, i) => { const x = cruza(p); if (x != null) { ST.pin = performance.now() + 6000; const d = ST.ref ? (x - ST.t0 - refAt(ST.ref, p - sI)) / 1000 : null; bip(1200, .08, 2); aviso('P' + (i + 1) + '  ' + (d != null ? sg(d) : durT(x - ST.t0)), 4000); } });
+    ST.X.pts.filter(p => p > sI && p < sF).forEach((p, i) => { const x = cruza(p); if (x != null) { ST.pin = performance.now() + 10000; const d = ST.ref ? (x - ST.t0 - refAt(ST.ref, p - sI)) / 1000 : null; ST.al = { n: i + 1, d, el: x - ST.t0, km: (p - sI) / 1000, hasta: performance.now() + 10000 }; bip(1200, .1, 2); vibra(); } });
     const xf = cruza(sF); if (xf != null) llegar(S, xf); else if (now() - ((race.stRun && race.stRun.sv) || 0) > 4000) { race.stRun = { k: stKey(S), t0: ST.t0, tr: ST.tr, sv: now() }; save(); }
   }
 }
-function largar(S, t0) { ST.est = 'corre'; ST.t0 = t0; ST.tr = [[0, 0]]; ST.res = null; ST.ref = mejor(ST.X); race.stRun = { k: stKey(S), t0, tr: ST.tr, sv: now() }; bip(880, .25); aviso('Largó ' + S.name + ' · ' + hms(t0)); save(); }
+function largar(S, t0) { ST.est = 'corre'; ST.t0 = t0; ST.tr = [[0, 0]]; ST.res = null; ST.al = null; ST.ref = refP(ST.X); race.stRun = { k: stKey(S), t0, tr: ST.tr, sv: now() }; bip(880, .25); aviso('Largó ' + S.name + ' · ' + hms(t0)); save(); }
 function llegar(S, tf) { const [sI, sF] = lims(S, ST.X), tot = Math.round(tf - ST.t0), ref = ST.ref; ST.tr.push([Math.round(sF - sI), tot]); const q = { t0: ST.t0, tot, tr: ST.tr, f: Date.now() }; if (sim) q.sim = 1; ST.X.pas.push(q); ST.est = 'fin'; ST.res = { tot, d: ref ? (tot - ref.tot) / 1000 : null }; race.stRun = null; bip(1500, .15, 3); aviso(S.name + '  ' + durT(tot) + (ref ? '  ' + sg(ST.res.d) : ' · primera pasada'), 8000); save(true); }
-function dl(e, tit, num, est, tt, kk, rf) { const h = $('dlt'); if (h.dataset.e !== e) h.dataset.e = e; V('dTit', tit); V('dNum', num); $('dNum').dataset.n = Math.min(7, Math.max(4, num.length)); V('dEst', est || ''); V('dT', tt || '--'); V('dK', kk || '--'); V('dRef', rf || 'vs mejor'); }
+function dl(e, tit, num, est, tt, kk, rf, lb) { const h = $('dlt'); if (h.dataset.e !== e) h.dataset.e = e; h.classList.toggle('al', !!(lb && lb.al)); V('dTl', lb && lb.t || 'Tiempo'); V('dKl', lb && lb.k || 'Km'); V('dTit', tit); V('dNum', num); $('dNum').dataset.n = Math.min(7, Math.max(4, num.length)); V('dEst', est || ''); V('dT', tt || '--'); V('dK', kk || '--'); V('dRef', rf || 'vs mejor'); }
 function pintaStage(S, v) {
   const tr = itin().filter(s => s.kind === 'tramo'), nom = $('sNom'); if (nom.children[0]) { V2(nom.children[0], S.name); V2(nom.children[1], (tr.indexOf(S) + 1) + '/' + tr.length); } V('gVel', kmh(v));
-  V('bStg', ST && ST.est === 'corre' ? 'Llegué' : 'Largué');
+  document.body.dataset.sr = cfg.sRec ? 'rec' : 'car'; V('bSR', cfg.sRec ? 'Listo' : 'Reconocimiento');
   if (S.kind !== 'tramo') return dl('gris', S.name, '--', 'Elegí un tramo con las flechas');
   if (!S.c) return dl('gris', S.name, '--', 'Este tramo no tiene trazado en el KMZ');
   if (!ST || ST.sid !== S.id) nuevoST(S);
-  const X = ST.X, [sI, sF] = lims(S, X), len = (sF - sI) / 1000, ref = ST.est === 'corre' ? ST.ref : (ST.est === 'fin' ? ST.ref : mejor(X)), n = X.pas.length + (ST.est === 'fin' ? 0 : 1), tit = S.name + ' · Pasada ' + n, rf = ref ? 'vs mejor ' + durT(ref.tot) : 'Primera pasada';
+  const X = ST.X, [sI, sF] = lims(S, X), len = (sF - sI) / 1000, ref = ST.est === 'corre' ? ST.ref : (ST.est === 'fin' ? ST.ref : refP(X)), n = X.pas.length + (ST.est === 'fin' ? 0 : 1), tit = S.name + ' · Pasada ' + n, rf = ref ? 'vs ' + refN() + ' ' + durT(ref.tot) : 'Primera pasada';
+  if (cfg.sRec) { const np = X.pts.filter(p => p > sI && p < sF).length, k = ST.s != null ? ((ST.s - (X.ini != null ? X.ini : 0)) / 1000).toFixed(2) : '--'; dl('gris', 'Reconocimiento · ' + S.name, k, ST.s == null ? 'Andá al tramo: con GPS sobre el trazado se habilitan los botones' : X.ini == null ? 'Marcá la largada unos metros después del cartel' : X.fin == null ? 'Marcá los parciales y la llegada unos metros antes del cartel' : 'Listo. Podés corregir cualquier punto', X.ini != null ? 'Marcada' : 'Falta', X.fin != null ? 'Marcada' : 'Falta', np + (np === 1 ? ' parcial' : ' parciales'), { t: 'Largada', k: 'Llegada' }); return tablaS(S, X, sI, sF, null, ref, null, n); }
   const ds = ST.est === 'corre' ? (ST.s != null ? ST.s - sI : (ST.tr[ST.tr.length - 1] || [0])[0]) : null;
-  if (ST.est === 'espera') dl('gris', tit, '--', ST.s == null ? 'Andá a la largada y pará' : Math.abs(ST.s - sI) < 120 ? 'Pará en la largada' : 'A ' + mk(Math.abs(ST.s - sI)) + ' de la largada', '--', len.toFixed(2) + ' km', rf);
-  else if (ST.est === 'listo') dl('av', tit, '0.0', 'Listo · arranca al moverte', '0:00.0', '0.00 / ' + len.toFixed(1), rf);
+  if (ST.est === 'espera') dl('gris', tit, '--', ST.s == null ? 'Esperando estar sobre el tramo' : ST.s < sI ? 'El reloj arranca al cruzar la largada · a ' + mk(sI - ST.s) : 'Pasaste la largada marcada', '--', len.toFixed(2) + ' km', rf);
+  else if (ST.est === 'corre' && ST.al && performance.now() < ST.al.hasta) { const A = ST.al; dl(A.d == null ? 'av' : A.d < 0.05 ? 'ok' : 'mal', tit, A.d != null ? sg(A.d) : durT(A.el), 'PARCIAL ' + A.n, durT(A.el), A.km.toFixed(2), rf, { al: 1 }); }
   else if (ST.est === 'corre') { const el = now() - ST.t0, e0 = (ST.t || now()) - ST.t0, km = (Math.max(0, ds) / 1000).toFixed(2) + ' / ' + len.toFixed(1);
-    if (ref) { const d = (e0 - refAt(ref, ds)) / 1000; dl(d < 0.05 ? 'ok' : 'mal', tit, sg(d), d < 0.05 ? 'Más rápido que la mejor' : 'Más lento que la mejor', durT(el), km, rf); }
+    if (ref) { const d = (e0 - refAt(ref, ds)) / 1000; dl(d < 0.05 ? 'ok' : 'mal', tit, sg(d), d < 0.05 ? 'Más rápido' : 'Más lento', durT(el), km, rf); }
     else dl('gris', tit, durT(el), 'Se guarda como referencia', durT(el), km, rf); }
-  else { const R = ST.res || { tot: (X.pas[X.pas.length - 1] || {}).tot || 0, d: null }; dl(R.d == null ? 'gris' : R.d < 0 ? 'ok' : 'mal', S.name + ' · Llegada', R.d != null ? sg(R.d) : durT(R.tot), R.d == null ? 'Primera pasada guardada' : R.d < 0 ? 'Nueva mejor pasada' : 'Más lento que la mejor', durT(R.tot), len.toFixed(2) + ' km', rf); }
+  else { const R = ST.res || { tot: (X.pas[X.pas.length - 1] || {}).tot || 0, d: null }; dl(R.d == null ? 'gris' : R.d < 0 ? 'ok' : 'mal', S.name + ' · Llegada', R.d != null ? sg(R.d) : durT(R.tot), R.d == null ? 'Primera pasada guardada' : R.d < 0 ? 'Más rápido' : 'Más lento', durT(R.tot), len.toFixed(2) + ' km', rf); }
+  tablaS(S, X, sI, sF, ds, ref, null, n);
+}
+function tablaS(S, X, sI, sF, ds, ref, _, n) {
   const tb = document.getElementById('sTab'); if (!tb) return;
   const pts = X.pts.filter(p => p > sI + 50 && p < sF - 50).map((p, i) => ({ n: 'P' + (i + 1), s: p })).concat([{ n: 'Lleg.', s: sF }]);
   const run = ST.est === 'corre' ? { tr: ST.tr, tot: null } : ST.est === 'fin' ? X.pas[X.pas.length - 1] : null, nx = ds != null ? pts.find(p => p.s - sI > ds) : null;
@@ -590,9 +581,9 @@ function pintaStage(S, v) {
   tb.innerHTML = pts.map(p => { const q = p.s - sI, rT = ref ? refAt(ref, q) : null, lt = run && run.tr[run.tr.length - 1]; let cur = null; if (run && lt && (run.tot != null || lt[0] >= q)) cur = run.tot != null && p.s === sF ? run.tot : refAt(run, q);
     const d = cur != null && rT != null ? (cur - rT) / 1000 : null, pr = p === nx, c = pr ? 'pr' : cur == null ? (p.s === sF ? 'fu' : '') : d == null ? '' : d < 0.05 ? 'ok' : 'mal';
     return `<div class="sp ${c}"><i>${p.n}</i><b class="num">${d != null ? sg(d) : cur != null ? durT(cur) : pr ? '…' : '—'}</b><small>${pr ? 'en ' + mk(q - ds) : rT != null ? durT(rT) : 'km ' + (q / 1000).toFixed(1)}</small></div>`; }).join('');
-  const sp = document.getElementById('sPas'), m = mejor(X), cu = ST.est === 'corre' ? now() - ST.t0 : ST.est === 'fin' && ST.res ? ST.res.tot : null, dd = cu != null && m && ST.est === 'fin' && ST.res.d != null ? ST.res.d : null;
-  sp.innerHTML = !X.pas.length && cu == null ? '<span style="grid-column:1/-1">Todavía no hay pasadas: la primera queda como referencia. ' + (X.pts.length ? '' : 'Para sumar parciales, mantené apretado el mapa sobre el tramo o tocá Marcar parcial.') + '</span>'
-    : '<span>Pasada</span><span style="text-align:right">Tiempo</span><span style="text-align:right">Dif.</span>' + (m ? `<em>P${X.pas.indexOf(m) + 1} · la mejor</em><b class="num">${durT(m.tot)}</b><b class="num">—</b>` : '') + (cu != null && !(ST.est === 'fin' && ST.res && ST.res.d == null) ? `<em>P${n} · ${ST.est === 'corre' ? 'ahora' : 'recién'}</em><b class="num">${durT(cu)}</b><b class="num ${dd == null ? '' : dd < 0 ? 'g' : 'r'}">${dd == null ? '…' : sg(dd)}</b>` : '');
+  const sp = document.getElementById('sPas'), m = ref || mejor(X), cu = ST.est === 'corre' ? now() - ST.t0 : ST.est === 'fin' && ST.res ? ST.res.tot : null, dd = cu != null && m && ST.est === 'fin' && ST.res.d != null ? ST.res.d : null;
+  sp.innerHTML = !X.pas.length && cu == null ? '<span style="grid-column:1/-1">Todavía no hay pasadas: la primera queda como referencia. ' + (X.pts.length ? '' : 'Los parciales se marcan en el reconocimiento.') + '</span>'
+    : '<span>Pasada</span><span style="text-align:right">Tiempo</span><span style="text-align:right">Dif.</span>' + (m ? `<em>P${X.pas.indexOf(m) + 1} · ${cfg.sRef === 'primera' ? 'referencia' : 'la mejor'}</em><b class="num">${durT(m.tot)}</b><b class="num">—</b>` : '') + (cu != null && !(ST.est === 'fin' && ST.res && ST.res.d == null) ? `<em>P${n} · ${ST.est === 'corre' ? 'ahora' : 'recién'}</em><b class="num">${durT(cu)}</b><b class="num ${dd == null ? '' : dd < 0 ? 'g' : 'r'}">${dd == null ? '…' : sg(dd)}</b>` : '');
 }
 function marcasStage(S, put) { if (!S.c || S.kind !== 'tramo') return; const X = stD(S), p = pathOf(S), [sI, sF] = lims(S, X); put(N.at(p, sI).pt, 'Largada', 'lg'); put(N.at(p, sF).pt, 'Llegada', 'lg'); X.pts.filter(q => q > sI && q < sF).forEach((q, i) => put(N.at(p, q).pt, 'P' + (i + 1), 't')); }
 function ponerMarca(k, s) {
@@ -604,14 +595,17 @@ function ponerMarca(k, s) {
   bip(1100, .08); save(); dibuja(); pinta();
 }
 const sobreTramo = () => { const S = act(); if (!S || S.kind !== 'tramo') return null; if (!ST || ST.sid !== S.id) nuevoST(S); return ST.s; };
-tocar($('bStg'), () => { const S = act(); if (!S || S.kind !== 'tramo' || !S.c) return aviso('Elegí un tramo con trazado'); if (!ST || ST.sid !== S.id) nuevoST(S); if (ST.est === 'corre') llegar(S, now()); else largar(S, now()); pinta(); }, () => { if (ST && ST.est === 'corre') { ST.est = 'espera'; race.stRun = null; save(); aviso('Pasada cancelada'); pinta(); } });
-tocar($('bParc2'), () => { const s = sobreTramo(); if (s == null) return aviso('Tenés que estar sobre el tramo, con GPS'); ponerMarca('pt', s); }, () => { const s = sobreTramo(), X = ST && ST.X; if (!X || !X.pts.length) return; const i = s == null ? X.pts.length - 1 : X.pts.reduce((b, p, j) => Math.abs(p - s) < Math.abs(X.pts[b] - s) ? j : b, 0); X.pts.splice(i, 1); save(); dibuja(); aviso('Parcial borrado'); });
+const enT = k => { const s = sobreTramo(); if (s == null) return aviso('Tenés que estar sobre el tramo, con GPS'); ponerMarca(k, s); };
+$('bSL').onclick = () => enT('ini'); $('bSF').onclick = () => enT('fin');
+$('bSR').onclick = () => { cfg.sRec = !cfg.sRec; saveCfg(); if (ST && ST.est === 'corre' && cfg.sRec) { ST.est = 'espera'; race.stRun = null; save(); } bip(1000, .06); aviso(cfg.sRec ? 'Reconocimiento: marcá largada, parciales y llegada' : 'Modo carrera: el reloj corre al cruzar la largada', 4500); pinta(); };
+tocar($('bParc2'), () => enT('pt'), () => { const s = sobreTramo(), X = ST && ST.X; if (!X || !X.pts.length) return; const i = s == null ? X.pts.length - 1 : X.pts.reduce((b, p, j) => Math.abs(p - s) < Math.abs(X.pts[b] - s) ? j : b, 0); X.pts.splice(i, 1); save(); dibuja(); aviso('Parcial borrado'); });
 function hojaP() { const S = act(); if (!S || S.kind !== 'tramo') return aviso('Elegí un tramo'); if (!ST || ST.sid !== S.id) nuevoST(S); const X = ST.X, m = mejor(X); V('pTit2', 'Pasadas · ' + S.name); $('pLis').innerHTML = X.pas.map((q, i) => `<div class="pa"><b class="num">${durT(q.tot)}</b><span>Pasada ${i + 1}${q === m ? '<em class="mej">la mejor</em>' : ''}<br>${esc(new Date(q.f).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span><button data-bp="${i}">Borrar</button></div>`).join('') || '<p>Todavía no hay pasadas en este tramo.</p>'; $('pHoja').hidden = false; }
 $('bPas').onclick = hojaP; $('pCer').onclick = () => { $('pHoja').hidden = true; };
-$('pLis').onclick = e => { const b = e.target.closest('[data-bp]'); if (!b || !confirm('¿Borrar esta pasada? No se puede deshacer.')) return; ST.X.pas.splice(+b.dataset.bp, 1); ST.ref = mejor(ST.X); save(); hojaP(); pinta(); };
+$('pLis').onclick = e => { const b = e.target.closest('[data-bp]'); if (!b || !confirm('¿Borrar esta pasada? No se puede deshacer.')) return; ST.X.pas.splice(+b.dataset.bp, 1); ST.ref = refP(ST.X); save(); hojaP(); pinta(); };
 $('pIni').onclick = () => { const s = sobreTramo(); if (s == null) return aviso('Tenés que estar sobre el tramo, con GPS'); $('pHoja').hidden = true; ponerMarca('ini', s); };
 $('pFin').onclick = () => { const s = sobreTramo(); if (s == null) return aviso('Tenés que estar sobre el tramo, con GPS'); $('pHoja').hidden = true; ponerMarca('fin', s); };
 $('pBP').onclick = () => { if (ST && confirm('¿Borrar los parciales de este tramo?')) { ST.X.pts = []; save(); dibuja(); pinta(); aviso('Parciales borrados'); } };
+$('pCan').onclick = () => { if (ST && ST.est === 'corre') { ST.est = 'espera'; race.stRun = null; save(); aviso('Pasada cancelada'); } $('pHoja').hidden = true; pinta(); };
 $('pBL').onclick = () => { if (!ST) return; ST.X.ini = ST.X.fin = null; save(); dibuja(); pinta(); aviso('Largada y llegada vuelven a las del KMZ'); };
 let lpT = 0, lpS = null, lpP = null;
 function menuMapa(ll) { const S = act(); if (!stg() || !S || S.kind !== 'tramo' || !S.c) return; const p = pathOf(S), r = N.projectRange(p, [ll.lng, ll.lat], 0, p.len); if (r.off > 80) return aviso('Mantené apretado sobre la línea del tramo'); lpS = r.s; const [sI] = lims(S, stD(S)); V('mTit', S.name + ' · en este punto'); V('mKm', 'km ' + ((r.s - sI) / 1000).toFixed(2) + ' desde la largada actual'); vibra(); $('mHoja').hidden = false; }
@@ -624,6 +618,7 @@ function bindW() {
 document.querySelectorAll('#pModo button').forEach(b => b.onclick = () => { cfg.pm = b.dataset.p; saveCfg(); pKey = ''; pinta(); });
 tocar($('bT1'), () => { race.par = 0; bip(1000, .05); save(); pinta(); }, () => ponerKm());
 tocar($('bT2'), () => aviso('Mantené apretado para poner Trip 2 en cero'), () => { race.t2 = 0; bip(400, .2); save(); pinta(); });
+$('wMeta').onclick = hojaH;
 $('tLast').onclick = () => { const S = act(), sc = sched()[race.act]; pideHora(S.kind === 'tramo' ? 'Hora de largada (hh:mm)' : 'Hora del último control (hh:mm)', sc.start, t => { if (S.kind === 'tramo' && t <= now() && S.rec.dep == null) S.rec.dep = t; delete S.rec.due; nuevaHora(S, t); }); };
 $('tAll').onclick = () => { const S = act(); if (S.kind === 'tramo') return; const v = prompt('Tiempo otorgado (35 = minutos, 1:10 = horas)', S.allowed ? durMin(S.allowed).replace(' min', '') : ''); if (v == null) return; const d = N.parseDur(v); if (!(d > 0)) return aviso('Escribí 35 o 1:10'); S.allowed = d; delete S.rec.due; save(); cambio(); };
 $('tNext').onclick = () => { const S = act(), sc = sched()[race.act]; if (S.kind === 'tramo') return; pideHora('Hora del próximo control (hh:mm)', sc.due, t => { S.rec.due = t; }); };

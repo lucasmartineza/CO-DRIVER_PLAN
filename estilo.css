@@ -260,3 +260,26 @@ button:active,.btn:active,.man.apr{transform:scale(.95)!important;filter:brightn
 /* Stage: el delta ocupa ~60 % y los parciales entran abajo sin cortarse */
 .pag #dlt{min-height:0;height:max(250px,calc((100svh - 330px) * .64))}.pag .w[data-s=M] #dlt{height:max(200px,calc((100svh - 330px) * .45))}.pag .w[data-s=S] #dlt{height:170px}
 [data-v=div] .pag #dlt{height:44svh}
+
+/* ===== 0.5 · Enlace mínimo, Stage con reconocimiento ===== */
+#muelle #bHor,#muelle .stb{display:none}
+[data-modo=enlace] #muelle .tb,[data-modo=enlace] #bMarca,#demora{display:none!important}
+[data-modo=enlace] #muelle #bHor{display:flex;flex:1;font-size:22px;background:var(--am)!important;color:#000!important}
+[data-modo=stage] #muelle #bSR,[data-modo=stage][data-sr=car] #muelle .sc,[data-modo=stage][data-sr=rec] #muelle .sr{display:flex}
+[data-modo=stage][data-sr=rec] #muelle .sr{background:var(--am)!important;color:#000!important;font-size:17px;line-height:1.1}
+[data-modo=stage][data-sr=rec] #bSR{flex:.7}
+.wt.hora b{font-size:clamp(44px,21cqw,120px)}
+.wt.meta{background:var(--ink)!important;color:var(--bg)!important}.wt.meta span{color:var(--bg)!important;opacity:.75}.wt.meta b{font-size:clamp(48px,30cqw,130px)}
+.pag #hero{min-height:0}
+#hHoja .hi{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--lin)}#hHoja .hi b{font-size:30px;min-width:96px}#hHoja .hi span{flex:1;font-weight:700;font-size:17px}#hHoja .hi em{display:block;font-style:normal;font-size:13px;color:var(--am)}#hHoja .hi button{min-height:44px;padding:0 12px;border-radius:10px}
+#hHoja .hi.on{background:var(--card);border-radius:12px}
+#hHoja .hf{display:flex;gap:10px;margin:12px 0}#hHoja .hf label{flex:1;display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}#hHoja .hf input{min-height:52px;font-size:22px;border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink)}
+#hCal summary{min-height:44px;display:flex;align-items:center;font-weight:800;font-size:16px;cursor:pointer}#hR{font-size:18px;margin:0 0 6px;color:var(--dim)}
+.pag .w[data-t=delta]:only-child #dlt,.pag .w[data-t=delta]:first-child:nth-last-child(1) #dlt{height:max(300px,calc(100svh - 335px))}
+#dlt.al #dEst{font-size:clamp(28px,9cqw,46px);font-weight:900;letter-spacing:.02em}
+#dlt.al .dc{opacity:.6}
+label:has(#jA),label:has(#jD),label:has(#jG),label:has(#jE),label:has(#jP){display:none!important}
+[data-modo=enlace] #reloj{display:none}
+[data-modo=stage][data-sr=car] #muelle .sr,[data-modo=stage][data-sr=rec] #muelle .sc{display:none!important}
+#bHor,#bSL,#bSF,#bSR,#bParc2{align-items:center!important;justify-content:center!important;text-align:center}
+[data-modo=stage][data-sr=car] #bSR{font-size:18px}
