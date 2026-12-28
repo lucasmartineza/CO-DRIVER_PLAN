@@ -1,7 +1,7 @@
 /* NAVEGANTE 0.1.0 — pantalla. Los cálculos están en nucleo.js */
 (() => {
 'use strict';
-const VER = '0.5.3', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const VER = '0.6.1', G = {}, $ = i => document.getElementById(i) || G[i] || (G[i] = Object.assign(document.createElement('div'), { innerHTML: '<b></b><span></span>' })), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
 
 /* ---------- Guardado ---------- */
@@ -11,7 +11,7 @@ const kv = { get: async k => { const d = await dbP; return new Promise((ok, no) 
   del: async k => { const d = await dbP; return new Promise(ok => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => ok(); }); } };
 const cfg = Object.assign({ step: 5, maxE: 110, maxR: 80, son: true, auto: true, tema: 'noche', modo: 'recce', off: 0, delay: 0, avisos: [5, 1], gap: 3, cal: 1, pm: 'km', vis: { recce: 'des', enlace: 'des', stage: 'des' }, alt: 5, rPag: 'libro', sRef: 'mejor', sRec: false, cR: 50, cE: 15, lR: 50, lE: 50, sat: false, norte: false }, JSON.parse(localStorage.getItem('nav-cfg') || '{}'));
 cfg.sRec = false;
-if (cfg.layV !== 5) { cfg.lay = {}; cfg.vis = { recce: 'des', enlace: 'des', stage: 'des' }; cfg.layV = 5; }
+if (cfg.layV !== 7) { cfg.lay = {}; cfg.vis = { recce: 'des', enlace: 'des', stage: 'des' }; cfg.layV = 7; }
 const saveCfg = () => localStorage.setItem('nav-cfg', JSON.stringify(cfg));
 let race = { sectors: [], kml: null, book: null, kmzName: '', pdfName: '', act: 0, rsec: 0, rm: 0, par: 0, parOff: false, odo: 0, cr: { on: false, t0: 0, ac: 0 }, pag: 1 };
 let tSave = 0, sim = null;
@@ -415,6 +415,9 @@ const WD = {
   proxCH: { n: 'Próximo CH', d: 'Hora de presentación', m: '', h: () => '<button class="wt" id="tNext"><span id="tNl">Próximo CH</span><b id="tN" class="num">--:--</b></button>' },
   hora: { n: 'Hora de carrera', d: 'Hora con segundos, grande', m: 'e', ancho: 1, h: () => '<div class="wt hora"><span>Hora de carrera</span><b id="wHora" class="num">--:--:--</b></div>' },
   meta: { n: 'Entrar a las', d: 'El horario que cargaste', m: 'e', ancho: 1, h: () => '<button class="wt meta" id="wMeta"><span id="mtN">Entrar a las</span><b id="mtT" class="num">--:--</b></button>' },
+  ritmo: { n: 'Promedio', d: 'Adelantado o atrasado contra el promedio', m: 'e', ancho: 1, h: () => '<div id="rit" class="big" data-e="gris"><div class="dc"><b id="rTit">Promedio</b><b id="rRef">--</b></div><div id="rMid"><div id="rNum" class="num">--</div></div><div id="rEst"></div><div class="d2"><div><span>Recorrido</span><b id="rKm" class="num">--</b></div><div><span>Necesario</span><b id="rNec" class="num">--</b></div></div></div>' },
+  pie: { n: 'Pie del mapa', d: 'Hora, llegada estimada y promedio', m: 'e', ancho: 1, fijo: 1, h: () => '<div class="pie" id="pie"><div><span>Hora</span><b id="pH" class="num">--</b></div><div><span>Llegás</span><b id="pE" class="num">--</b></div><div id="pDc" data-e="gris"><span id="pDl">Promedio</span><b id="pD" class="num">--</b></div></div>' },
+  libro: { n: 'Libro de ruta', d: 'El PDF de la organización', m: 'e', ancho: 1, fijo: 1, h: () => '<div class="wlib" id="wLib"></div>' },
   cuenta: { n: 'Cuenta regresiva', d: 'Hasta el horario cargado', m: 'e', ancho: 1, h: () => '<div id="hero" class="big" data-e="gris"><div id="hTit">Sin datos</div><div id="hMid"><div id="hNum" class="num">–</div><div id="hUni"></div></div><div id="hEta" class="num"></div></div>' },
   promedio: { n: 'Promedio', d: 'Adelanto, atraso y promedios', m: '', ancho: 1, h: () => '<div id="prom" class="big" data-e="gris"><div class="pc"><b id="pTit">Promedio</b><b id="pDt" class="num"></b></div><div id="hBar"><i id="hFill"></i><u></u><span id="hM" class="num"></span></div><div class="p3"><div><span>Ideal</span><b id="gOfi" class="num">–</b></div><div><span>Real</span><b id="gAvg" class="num">–</b></div><div id="dNec"><span>Necesario</span><b id="gNec" class="num">–</b></div></div></div>' },
   trip1: { n: 'Trip 1', d: 'Tocá = 0', m: 'e', h: () => '<button class="wt" id="bT1"><span>Trip 1 · tocá = 0</span><b id="t1" class="num">0.00</b></button>' },
@@ -429,7 +432,7 @@ const WD = {
 };
 /* Cada modo tiene varias pantallas; cada pantalla es una grilla de widgets que se arma a gusto */
 const DEFP = {
-  enlace: [{ w: [['hora', 'L'], ['meta', 'L'], ['cuenta', 'L']] }, { w: [['trip1', 'M'], ['trip2', 'M'], ['vel', 'L'], ['mapa', 'L']] }],
+  enlace: [{ w: [['hora', 'L'], ['meta', 'L'], ['cuenta', 'L']] }, { w: [['mapa', 'L'], ['pie', 'L']] }, { w: [['libro', 'L']] }],
   stage: [{ w: [['delta', 'L']] }, { w: [['tabla', 'L'], ['mapa', 'L'], ['vel', 'M'], ['reloj', 'M']] }]
 };
 const vibra = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} };
@@ -437,15 +440,15 @@ let editando = false, pAct = 0, toqueT = 0, altT = 0;
 const pags = () => { let L = cfg.lay && cfg.lay[cfg.modo]; if (L && L.length && Array.isArray(L[0])) L = [{ w: L }]; return (L && L.length ? L : DEFP[cfg.modo] || []).map(p => ({ w: (p.w || []).filter(w => WD[w[0]]) })); };
 const setPags = P => { cfg.lay = cfg.lay || {}; cfg.lay[cfg.modo] = P; saveCfg(); };
 const vistaDe = m => (cfg.vis || {})[m || cfg.modo] || 'des';
-const CORTO = { hora: 'Horario', meta: 'Horario', cuenta: 'Cuenta', ultCH: 'Horarios', otorgado: 'Horarios', proxCH: 'Horarios', promedio: 'Promedio', trip1: 'Trip', trip2: 'Trip', mapa: 'Mapa', delta: 'Delta', tabla: 'Parciales', parciales: 'Parciales', vel: 'Velocidad', faltan: 'Faltan', recorr: 'Km', reloj: 'Reloj' };
+const CORTO = { pie: 'Mapa', ritmo: 'Promedio', libro: 'Libro', hora: 'Horario', meta: 'Horario', cuenta: 'Cuenta', ultCH: 'Horarios', otorgado: 'Horarios', proxCH: 'Horarios', promedio: 'Promedio', trip1: 'Trip', trip2: 'Trip', mapa: 'Mapa', delta: 'Delta', tabla: 'Parciales', parciales: 'Parciales', vel: 'Velocidad', faltan: 'Faltan', recorr: 'Km', reloj: 'Reloj' };
 const nomPag = p => p.w.length ? CORTO[p.w[0][0]] || WD[p.w[0][0]].n : 'Vacía';
 function grilla() {
-  const g = $('grid'), pm = document.getElementById('pMapa'); if (pm) $('cuerpo').insertBefore(pm, $('corte'));
+  const g = $('grid'), pm = document.getElementById('pMapa'); if (pm) $('cuerpo').insertBefore(pm, $('corte')); $('pDer').insertBefore($('vPdf'), $('vEnl'));
   const P = recce() ? [] : pags();
   g.innerHTML = P.map((p, pi) => `<div class="pag" data-p="${pi}">${p.w.map(([t, k], i) => { const w = WD[t]; return `<div class="w" data-p="${pi}" data-i="${i}" data-t="${t}" data-k="${w.ancho ? 'L' : k}" data-s="${k}">${w.h()}<button class="wx wq" data-x="q" aria-label="Sacar ${w.n}">${X_}</button>${w.fijo ? '' : `<button class="wx wz" data-x="z" aria-label="Cambiar el tamaño de ${w.n}">${k}</button>`}<button class="wx wd" data-x="d" aria-label="Mover ${w.n}"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button></div>`; }).join('')}${editando ? `<button class="wMas" data-p="${pi}"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg>Agregar dato</button>` : p.w.length ? '' : '<p class="pv">Pantalla vacía. Tocá el lápiz para armarla.</p>'}</div>`).join('');
   g.classList.toggle('edit', editando); $('eBar').hidden = !editando; $('secNav').hidden = editando;
   document.body.dataset.v = recce() ? (vistaDe() === 'div' ? 'div' : 'pag') : editando ? 'pag' : vistaDe() === 'div' ? 'div' : 'pag';
-  const wm = document.getElementById('wMap'); if (wm) wm.appendChild($('pMapa'));
+  const wm = document.getElementById('wMap'); if (wm) wm.appendChild($('pMapa')); const wl = document.getElementById('wLib'); if (wl) { wl.appendChild($('vPdf')); setTimeout(() => verPag(race.pag), 120); }
   pAct = Math.min(pAct, Math.max(0, P.length - 1)); requestAnimationFrame(() => { g.scrollLeft = pAct * g.clientWidth; });
   tabs(); setTimeout(() => { if (map) map.resize(); }, 80); bindW(); pKey = ''; gKey = '';
   if (race.sectors) pinta();
@@ -461,7 +464,7 @@ function tabs() {
 function irPag(i, suave) {
   toqueT = performance.now();
   if (recce()) { const L = vistaDe('recce') === 'div' ? ['libro', 'marcas'] : ['libro', 'mapa', 'marcas']; cfg.rPag = L[(i + L.length) % L.length]; saveCfg(); tabs(); return; }
-  const P = pags(); if (!P.length) return; pAct = (i + P.length) % P.length; const g = $('grid'); g.scrollTo({ left: pAct * g.clientWidth, behavior: suave === false ? 'auto' : 'smooth' }); tabs();
+  const P = pags(); if (!P.length) return; pAct = (i + P.length) % P.length; if (P[pAct].w.some(w => w[0] === 'libro')) setTimeout(() => verPag(race.pag), 350); const g = $('grid'); g.scrollTo({ left: pAct * g.clientWidth, behavior: suave === false ? 'auto' : 'smooth' }); tabs();
 }
 $('pTabs').onclick = e => { const b = e.target.closest('[data-g]'); if (b) irPag(+b.dataset.g); };
 { let tS = 0; $('grid').addEventListener('scroll', () => { clearTimeout(tS); tS = setTimeout(() => { const g = $('grid'), i = Math.round(g.scrollLeft / (g.clientWidth || 1)); if (document.body.dataset.v !== 'div' && i !== pAct) { pAct = i; tabs(); } }, 90); }, { passive: true }); }
@@ -513,8 +516,9 @@ function irH(d) { const L = hor(); if (!L.length) return hojaH(); const i = Math
 function pintaEnlace(t, v) {
   const L = hor(), h = horA(), i = L.indexOf(h), nom = $('sNom');
   if (nom.children[0]) { V2(nom.children[0], h ? h.n : 'Sin horarios'); V2(nom.children[1], h ? (i + 1) + '/' + L.length : 'tocá'); }
-  V('wHora', hms(t)); V('t1', (race.par / 1000).toFixed(2)); V('t2', ((race.t2 || 0) / 1000).toFixed(2)); V('gVel', kmh(v)); $('trips').classList.toggle('det', !!race.parOff);
+  V('wHora', hms(t)); V('pH', hms(t)); V('t1', (race.par / 1000).toFixed(2)); V('t2', ((race.t2 || 0) / 1000).toFixed(2)); V('gVel', kmh(v)); $('trips').classList.toggle('det', !!race.parOff);
   V('mtN', h ? 'Entrar a ' + h.n + ' a las' : 'Tocá para cargar un horario'); V('mtT', h ? hmF(h.t) : '--:--');
+  ritmo(h, t);
   if (!h) return hero('gris', 'Cargá un horario', '--:--', '', 'Tocá Horarios abajo');
   const r = h.t - t;
   if (r > 6e4) hero('gris', 'Faltan', dur(r + 999));
@@ -522,13 +526,31 @@ function pintaEnlace(t, v) {
   else if (r > -6e4) hero('ok', '¡Tu minuto!', String(Math.ceil((6e4 + r) / 1000)), 's');
   else hero('mal', 'Pasó tu minuto', '+' + dur(-r));
 }
+function rit(e, tit, num, est, km, nec, ref, eta) { const pc = $('pDc'); if (pc.dataset.e !== e) pc.dataset.e = e; V('pD', num); V('pDl', e === 'ok' ? 'En promedio' : e === 'av' ? 'Adelantado' : e === 'mal' ? 'Atrasado' : 'Promedio'); V('pE', eta != null ? hmF(eta) : '--:--'); const h = $('rit'); if (h.dataset.e !== e) h.dataset.e = e; V('rTit', tit); V('rNum', num); $('rNum').dataset.n = Math.min(7, Math.max(4, num.length)); V('rEst', est || ''); V('rKm', km || '--'); V('rNec', nec || '--'); V('rRef', ref || '--'); }
+function ritmo(h, t) { // dónde deberías estar si fueras justo al promedio de la organización
+  if (!h || !h.p || h.s == null) return rit('gris', 'Promedio', '--', h ? 'Cargá la salida y el promedio en este horario (Horarios → Editar)' : 'Cargá un horario con salida y promedio');
+  const v = h.p / 3.6, D = h.o ? v * h.o / 1000 : null, e = t - h.s, ref = h.p.toFixed(2).replace(/\.?0+$/, '') + ' km/h';
+  if (e < 0) return rit('gris', h.n + ' · salís en', dur(-e + 999), 'El promedio arranca a la hora de salida', '0.00', D ? (D / 1000).toFixed(2) + ' km' : '--', ref);
+  if (h.o0 == null) { h.o0 = race.odo - (e > 5000 ? 0 : 0); save(); }
+  const d = Math.max(0, (race.odo - h.o0) * cfg.cal), ds = (d - v * e / 1000) / v, a = Math.abs(ds), n = (ds < 0 ? '−' : '+') + (a < 59.5 ? Math.round(a) + ' s' : dur(Math.round(a) * 1000)), km = (d / 1000).toFixed(2) + (D ? ' / ' + (D / 1000).toFixed(1) : ''), tl = h.t - t, rem = D ? D - d : null, nec = rem != null && tl > 0 ? (rem <= 0 ? 'llegaste' : kmh(rem / (tl / 1000))) : '--';
+  if (D && d >= D - 30) return rit('gris', h.n, 'Llegaste', 'Esperá tu minuto en el horario', km, '--', ref, h.t);
+  const eta = Math.round((h.t - ds * 1000) / 1000) * 1000; // llegada si seguís al promedio desde acá
+  if (a <= 15) rit('ok', h.n, n, 'En promedio', km, nec, ref, eta); else if (ds > 0) rit('av', h.n, n, 'Adelantado · aflojá', km, nec, ref, eta); else rit('mal', h.n, n, 'Atrasado · apurá', km, nec, ref, eta);
+}
 const enHora = v => { const m = /^(\d{1,2})[:.](\d\d)$/.exec((v || '').trim()); if (!m || m[1] > 23 || m[2] > 59) return null; const d = new Date(now()); d.setHours(+m[1], +m[2], 0, 0); let x = d.getTime(); if (x < now() - 432e5) x += 864e5; if (x > now() + 432e5) x -= 864e5; return x; };
-function hojaH() { const L = hor(), a = horA(); $('hLis').innerHTML = L.map(h => `<div class="hi ${h === a ? 'on' : ''}" data-h="${h.id}"><b class="num">${hmF(h.t)}</b><span>${esc(h.n)}${h === a ? '<em>en pantalla</em>' : ''}</span><button data-q="${h.id}" aria-label="Quitar ${esc(h.n)}">Quitar</button></div>`).join('') || '<p>Todavía no cargaste horarios.</p>'; $('hN').value = 'CH ' + (L.length + 1); if (!$('hT').value) $('hT').value = ''; calcH(); $('hHoja').hidden = false; }
-function calcH() { const s = enHora($('hS').value), o = N.parseDur($('hO').value); if (s != null && o > 0) { const x = s + o; $('hT').value = hmF(x); V('hR', hmF(s) + ' + ' + durMin(o) + ' = ' + hmF(x)); } else V('hR', 'Escribí la salida y el otorgado (25 = minutos, 1:10 = horas)'); }
+let hEd = null;
+function hojaH() { const L = hor(), a = horA(); $('hLis').innerHTML = L.map(h => `<div class="hi ${h === a ? 'on' : ''}" data-h="${h.id}"><b class="num">${hmF(h.t)}</b><span>${esc(h.n)}<small>${h.s != null ? 'Sale ' + hmF(h.s) : ''}${h.p ? ' · ' + h.p + ' km/h' : ''}</small>${h === a ? '<em>en pantalla</em>' : ''}</span><button data-ed="${h.id}">Editar</button><button data-q="${h.id}" aria-label="Quitar ${esc(h.n)}">Quitar</button></div>`).join('') || '<p>Todavía no cargaste horarios.</p>'; if (!hEd) { $('hN').value = 'CH ' + (L.length + 1); } V('hAdd', hEd ? 'Guardar cambios' : 'Cargar horario'); calcH(); $('hHoja').hidden = false; }
+function calcH() { const s = enHora($('hS').value), o = N.parseDur($('hO').value); if (s != null && o > 0) { const x = s + o; $('hT').value = hmF(x); V('hR', hmF(s) + ' + ' + durMin(o) + ' = ' + hmF(x)); } else V('hR', 'Con salida y otorgado, la hora de entrada se calcula sola'); }
 $('hS').oninput = $('hO').oninput = calcH;
-$('hAdd').onclick = () => { const x = enHora($('hT').value); if (x == null) return aviso('Poné la hora, por ejemplo 11:27'); const L = hor(), h = { id: N.id(), n: $('hN').value.trim() || 'CH ' + (L.length + 1), t: x }; L.push(h); L.sort((a, b) => a.t - b.t); if (!horA() || $('hYa').checked) race.hAct = h.id; $('hT').value = ''; $('hS').value = ''; $('hO').value = ''; bip(1100, .07); save(true); hojaH(); pinta(); aviso(h.n + ' · ' + hmF(h.t)); };
-$('hLis').onclick = e => { const q = e.target.closest('[data-q]'); if (q) { if (!confirm('¿Quitar este horario?')) return; race.hor = hor().filter(h => h.id !== q.dataset.q); if (race.hAct === q.dataset.q) race.hAct = (race.hor[0] || {}).id; save(true); hojaH(); return pinta(); } const it = e.target.closest('[data-h]'); if (it) { race.hAct = it.dataset.h; save(); hojaH(); pinta(); } };
-$('hCer').onclick = () => { $('hHoja').hidden = true; }; $('bHor').onclick = hojaH;
+const limpiaH = () => { ['hT', 'hS', 'hO', 'hP'].forEach(i => $(i).value = ''); hEd = null; };
+$('hAdd').onclick = () => { const x = enHora($('hT').value); if (x == null) return aviso('Poné la hora de entrada, por ejemplo 11:27'); const L = hor(), sa = enHora($('hS').value), o = N.parseDur($('hO').value), p = parseFloat(($('hP').value || '').replace(',', '.'));
+  let h = hEd && L.find(q => q.id === hEd); if (!h) { h = { id: N.id() }; L.push(h); } const sv = h.s;
+  Object.assign(h, { n: $('hN').value.trim() || 'CH ' + L.length, t: x, s: sa != null ? sa : null, o: o > 0 ? o : null, p: p > 0 ? p : null }); if (h.s !== sv) delete h.o0;
+  L.sort((a, b) => a.t - b.t); if (!horA() || $('hYa').checked) race.hAct = h.id; const ed = !!hEd; limpiaH(); bip(1100, .07); save(true); hojaH(); pinta(); aviso((ed ? 'Guardado ' : '') + h.n + ' · ' + hmF(h.t)); };
+$('hLis').onclick = e => { const q = e.target.closest('[data-q]'); if (q) { if (!confirm('¿Quitar este horario?')) return; race.hor = hor().filter(h => h.id !== q.dataset.q); if (race.hAct === q.dataset.q) race.hAct = (race.hor[0] || {}).id; save(true); hojaH(); return pinta(); }
+  const ed = e.target.closest('[data-ed]'); if (ed) { const h = hor().find(x => x.id === ed.dataset.ed); hEd = h.id; $('hN').value = h.n; $('hS').value = h.s != null ? hmF(h.s) : ''; $('hO').value = h.o ? durMin(h.o).replace(' min', '') : ''; $('hP').value = h.p || ''; $('hT').value = hmF(h.t); hojaH(); $('hN').scrollIntoView({ block: 'center' }); return; }
+  const it = e.target.closest('[data-h]'); if (it) { race.hAct = it.dataset.h; save(); hojaH(); pinta(); } };
+$('hCer').onclick = () => { $('hHoja').hidden = true; limpiaH(); }; $('bHor').onclick = hojaH;
 
 /* ---------- Recce: marcar largada, llegada y parciales de cada tramo ---------- */
 function enTramoR() { const S = act(); if (!S || S.kind !== 'tramo' || !S.c) return null; if (!last) return null; const p = pathOf(S), q = N.projectRange(p, last.p, 0, p.len); return q && q.off < 60 ? q.s : null; }
@@ -638,6 +660,7 @@ document.querySelectorAll('#pModo button').forEach(b => b.onclick = () => { cfg.
 tocar($('bT1'), () => { race.par = 0; bip(1000, .05); save(); pinta(); }, () => ponerKm());
 tocar($('bT2'), () => aviso('Mantené apretado para poner Trip 2 en cero'), () => { race.t2 = 0; bip(400, .2); save(); pinta(); });
 $('wMeta').onclick = hojaH;
+['rit', 'pie'].forEach(i => document.getElementById(i) && tocar($(i), () => aviso('Mantené apretado para corregir los km recorridos'), () => { const h = horA(); if (!h || h.o0 == null) return aviso('Todavía no saliste'); const v = prompt('Km recorridos desde la salida', ((race.odo - h.o0) * cfg.cal / 1000).toFixed(2)); if (v == null) return; const k = parseFloat(v.replace(',', '.')); if (!(k >= 0)) return; h.o0 = race.odo - k * 1000 / cfg.cal; save(); pinta(); }));
 $('tLast').onclick = () => { const S = act(), sc = sched()[race.act]; pideHora(S.kind === 'tramo' ? 'Hora de largada (hh:mm)' : 'Hora del último control (hh:mm)', sc.start, t => { if (S.kind === 'tramo' && t <= now() && S.rec.dep == null) S.rec.dep = t; delete S.rec.due; nuevaHora(S, t); }); };
 $('tAll').onclick = () => { const S = act(); if (S.kind === 'tramo') return; const v = prompt('Tiempo otorgado (35 = minutos, 1:10 = horas)', S.allowed ? durMin(S.allowed).replace(' min', '') : ''); if (v == null) return; const d = N.parseDur(v); if (!(d > 0)) return aviso('Escribí 35 o 1:10'); S.allowed = d; delete S.rec.due; save(); cambio(); };
 $('tNext').onclick = () => { const S = act(), sc = sched()[race.act]; if (S.kind === 'tramo') return; pideHora('Hora del próximo control (hh:mm)', sc.due, t => { S.rec.due = t; }); };

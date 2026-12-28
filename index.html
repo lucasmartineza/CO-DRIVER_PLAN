@@ -128,8 +128,9 @@
 <div id="wHoja" class="hoja" hidden><h3>Agregar dato</h3><div class="li" id="wLis"></div><div class="fila"><button id="wCer" class="btn">Cerrar</button></div></div>
 <div id="mHoja" class="hoja" hidden><h3 id="mTit">En este punto del tramo</h3><p id="mKm"></p><div class="li"><button data-m="ini"><b>Largada acá</b><span>Desde acá corre el reloj</span></button><button data-m="fin"><b>Llegada acá</b><span>Acá se para el reloj</span></button><button data-m="pt"><b>Parcial acá</b><span>Referencia para comparar</span></button><button data-m="no"><b>Cancelar</b><span>No marcar nada</span></button></div></div>
 <div id="hHoja" class="hoja" hidden><h3>Horarios</h3><div id="hLis"></div>
-  <div class="hf"><label>Nombre<input id="hN" autocomplete="off"></label><label>Entrar a las<input id="hT" type="time"></label></div>
-  <details id="hCal"><summary>Calcular con salida + otorgado</summary><div class="hf"><label>Salida<input id="hS" type="time"></label><label>Otorgado<input id="hO" inputmode="numeric" placeholder="25 o 1:10" autocomplete="off"></label></div><p id="hR" class="num"></p></details>
+  <div class="hf"><label>Nombre<input id="hN" autocomplete="off"></label><label>Salida<input id="hS" type="time"></label></div>
+  <div class="hf"><label>Otorgado<input id="hO" inputmode="numeric" placeholder="25 o 1:10" autocomplete="off"></label><label>Promedio km/h<input id="hP" inputmode="decimal" placeholder="51,30" autocomplete="off"></label></div>
+  <div class="hf"><label>Entrar a las<input id="hT" type="time"></label></div><p id="hR" class="num"></p>
   <label class="ch"><input id="hYa" type="checkbox" checked>Mostrarlo en pantalla al cargarlo</label>
   <div class="fila"><button id="hAdd" class="btn pri">Cargar horario</button><button id="hCer" class="btn">Cerrar</button></div></div>
 <div id="pHoja" class="hoja" hidden><h3 id="pTit2">Pasadas</h3><div id="pLis"></div><p>La largada, la llegada y los parciales se marcan en Recce, en la pantalla Parciales.</p><div class="fila"><button id="pCan" class="btn">Cancelar la pasada en curso</button><button id="pIni" class="btn">Largada donde estoy</button><button id="pFin" class="btn">Llegada donde estoy</button><button id="pBP" class="btn mal">Borrar parciales</button><button id="pBL" class="btn mal">Volver a largada y llegada del KMZ</button><button id="pCer" class="btn pri">Cerrar</button></div></div>

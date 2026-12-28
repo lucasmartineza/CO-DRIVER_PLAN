@@ -294,3 +294,39 @@ label:has(#jA),label:has(#jD),label:has(#jG),label:has(#jE),label:has(#jP){displ
 #pMar .ay{font-size:15px;color:var(--dim);margin:2px 2px 0}
 .tag.pre{background:var(--ok);color:#000}
 #mapa,#mapa *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* 0.6 · Promedio (mismo aspecto que el delta) y libro en Enlace */
+#hero[data-e=ok],#prom[data-e=ok],#rit[data-e=ok]{background:var(--ok);color:#000;border-color:#000}
+#hero[data-e=mal],#prom[data-e=mal],#rit[data-e=mal]{background:var(--mal);color:#000;border-color:#000}
+#hero[data-e=av],#rit[data-e=av]{background:var(--am);color:#000;border-color:#000}
+#rit{display:flex;flex-direction:column;min-height:44svh}.w[data-s=M] #rit{min-height:32svh}.w[data-s=S] #rit{min-height:22svh}
+#rit .dc{display:flex;justify-content:space-between;align-items:center;gap:8px}#rTit{font-size:clamp(17px,5.6cqw,24px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rRef{font:800 14px Txt;background:var(--ink);color:var(--bg);padding:4px 9px;border-radius:8px;white-space:nowrap}#rit[data-e=ok] #rRef,#rit[data-e=mal] #rRef,#rit[data-e=av] #rRef{background:#000;color:#fff}
+#rMid{flex:1;display:flex;align-items:center;justify-content:center}#rNum{font-weight:900;font-size:min(46cqw,24svh);line-height:.86;letter-spacing:-.01em;white-space:nowrap}#rNum.lar{font-size:min(30cqw,18svh)}
+.w[data-s=M] #rNum{font-size:min(34cqw,17svh)}.w[data-s=M] #rNum.lar{font-size:min(24cqw,13svh)}.w[data-s=S] #rNum{font-size:min(24cqw,11svh)}.w[data-s=S] #rNum.lar{font-size:min(17cqw,9svh)}
+#rEst{text-align:center;font-size:clamp(16px,5cqw,22px);font-weight:800;margin:-2px 0 8px;min-height:1.2em}
+#rit .d2{display:flex;gap:8px}#rit .d2>div{flex:1;background:var(--card);color:var(--ink);border:var(--b) solid var(--lin);border-radius:12px;padding:3px 10px}#rit[data-e=ok] .d2>div,#rit[data-e=mal] .d2>div,#rit[data-e=av] .d2>div{background:#fff;color:#000;border-color:#000}
+#rit .d2 span{display:block;font-size:12px;font-weight:700}#rit .d2 b{font-size:clamp(26px,9cqw,40px);line-height:1}
+#rNum[data-n="4"]{font-size:min(40cqw,24svh)}#rNum[data-n="5"]{font-size:min(32cqw,22svh)}#rNum[data-n="6"]{font-size:min(27cqw,20svh)}#rNum[data-n="7"]{font-size:min(23cqw,18svh)}
+.w[data-s=M] #rNum{transform:none}.w[data-s=M] #rNum[data-n]{font-size:min(26cqw,15svh)}.w[data-s=S] #rNum[data-n]{font-size:min(18cqw,10svh)}
+.wt{padding:6px 12px 7px}.wt span,.dat span,.p3 span,#rit .d2 span{font-size:14px;font-weight:700;letter-spacing:.01em}
+#rit .d2>div{background:rgba(0,0,0,.08)!important;border:0!important}#rit[data-e=gris] .d2>div{background:var(--card2)!important}
+#rit[data-e=ok] .d2>div,#rit[data-e=mal] .d2>div,#rit[data-e=av] .d2>div{background:rgba(255,255,255,.55)!important}
+.pag #rit{min-height:0;height:max(250px,calc((100svh - 330px) * .64))}.pag .w[data-s=M] #rit{height:max(200px,calc((100svh - 330px) * .45))}.pag .w[data-s=S] #rit{height:170px}
+[data-v=div] .pag #rit{height:44svh}
+.pag .w[data-t=delta]:only-child #rit,.pag .w[data-t=delta]:first-child:nth-last-child(1) #rit{height:max(300px,calc(100svh - 335px))}
+#rit.al #rEst{font-size:clamp(28px,9cqw,46px);font-weight:900;letter-spacing:.02em}
+#rit.al .dc{opacity:.6}
+.pag .w[data-t=ritmo]:first-child:nth-last-child(1) #rit{height:max(300px,calc(100svh - 335px))}
+.wlib{height:max(320px,calc(100svh - 300px));border-radius:14px;overflow:hidden;background:var(--card)}
+.wlib #vPdf{display:flex!important;height:100%}
+#hHoja .hi small{display:block;font-size:13px;color:var(--dim);font-weight:600}#hHoja .hi button+button{margin-left:-4px}
+#rKm{font-size:clamp(20px,7cqw,32px)!important;white-space:nowrap}
+/* 0.6.1 · Pie del mapa en Enlace */
+.pie{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px}
+.pie>div{background:var(--card);border-radius:12px;padding:5px 10px 7px;min-width:0}
+.pie span{display:block;font-size:13px;font-weight:700;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pie b{display:block;font-size:clamp(22px,7.4vw,34px);line-height:1.05;white-space:nowrap}
+#pDc[data-e=ok]{background:var(--ok);color:#000}#pDc[data-e=av]{background:var(--am);color:#000}#pDc[data-e=mal]{background:var(--mal);color:#000}
+#pDc[data-e=ok] span,#pDc[data-e=av] span,#pDc[data-e=mal] span{color:#000;opacity:.7}
+.pag:has(.w[data-t=pie]) .w[data-t=mapa] .wmap{height:max(280px,calc(100svh - 395px))}
